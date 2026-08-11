@@ -7,3 +7,8 @@
 /os.html    /quiz.html?subject=os     200
 /iot.html   /quiz.html?subject=iot    200
 /math.html  /quiz.html?subject=maths  200
+
+# App pages
+/dashboard  /dashboard.html           200
+/admin      /admin.html               200
+/about      /about.html               200
