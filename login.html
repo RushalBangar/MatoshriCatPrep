@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - MatoshriCATPrep</title>
+    <meta name="description" content="Log in or create an account on MatoshriCATPrep to access branch-specific CAT quizzes, XP, analytics, and leaderboards.">
+    <meta property="og:title" content="Login & Sign Up - MatoshriCATPrep">
+    <meta property="og:description" content="Sign in to track your CAT exam preparation progress on MatoshriCATPrep.">
+    <meta property="og:image" content="https://matoshricatprep.netlify.app/assets/logo.png">
+    <meta property="og:url" content="https://matoshricatprep.netlify.app/login">
+    <meta property="og:type" content="website">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="assets/logo.png">
+    <link rel="stylesheet" href="css/style.css">
+
+    <!-- Supabase JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+
+<body>
+    <div class="bg-orb orb-primary"></div>
+    <div class="bg-orb orb-secondary"></div>
+
+    <header class="site-header">
+        <a class='logo-area' href='/'>
+            <img src="assets/logo.png" height="42" width="42" alt="MatoshriCATPrep Logo">
+            <b>MatoshriCATPrep</b>
+        </a>
+        <nav id="main-nav">
+            <a href='/'>Home</a>
+            <a href='/about'>About</a>
+            <a href='/login' class='active'>Login</a>
+            <a href='/signup' class='nav-cta'>Sign Up</a>
+        </nav>
+    </header>
+
+    <main class="auth-page-main">
+        <section class="auth-page-card animate-up">
+            <!-- Brand Emblem -->
+            <div class="auth-brand-badge">
+                <img src="assets/logo.png" alt="MatoshriCATPrep" width="48" height="48">
+            </div>
+
+            <!-- iOS Segmented Mode Toggle -->
+            <div class="ios-segmented auth-mode-switch" role="tablist" aria-label="Authentication mode">
+                <button type="button" class="ios-seg-btn active" id="auth-tab-login" onclick="setAuthMode('login')">Log In</button>
+                <button type="button" class="ios-seg-btn" id="auth-tab-signup" onclick="setAuthMode('signup')">Sign Up</button>
+            </div>
+
+            <div class="auth-header">
+                <h1 class="auth-title" id="auth-modal-title">Welcome Back</h1>
+                <p class="auth-subtitle" id="auth-modal-subtitle">Sign in to track your CAT prep progress</p>
+            </div>
+
+            <button type="button" class="auth-google-btn" onclick="signInWithGoogle()">
+                <img src="https://www.google.com/favicon.ico" alt="Google">
+                <span>Continue with Google</span>
+            </button>
+
+            <div class="auth-divider"><span>or</span></div>
+
+            <div id="auth-error-msg" class="auth-error"></div>
+
+            <div class="auth-fields">
+                <input type="text" id="auth-fullname" placeholder="Full Name" class="glass-input" autocomplete="name" style="display: none;">
+                <input type="email" id="auth-email" placeholder="Email Address" class="glass-input" autocomplete="email">
+                <div class="auth-password-wrap">
+                    <input type="password" id="auth-password" placeholder="Password" class="glass-input" autocomplete="current-password">
+                    <button type="button" class="auth-eye-btn" onclick="togglePasswordVisibility(this)" aria-label="Show password">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <button type="button" class="auth-submit-btn" id="auth-action-btn" onclick="handleAuthAction()">Log In</button>
+
+            <p class="auth-footer-text">
+                <span id="auth-toggle-text">Don't have an account?</span>
+                <a href="#" id="auth-toggle-link" onclick="event.preventDefault(); toggleAuthMode()">Sign Up</a>
+            </p>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-bottom" style="border-top: none; padding-top: 0;">
+            <p>© 2026 - Created by Rushal Bangar | Matoshri College of Engineering And Research Center</p>
+        </div>
+    </footer>
+
+    <script src="js/auth.js"></script>
+    <script src="js/galaxy.js" defer></script>
+</body>
+
+</html>

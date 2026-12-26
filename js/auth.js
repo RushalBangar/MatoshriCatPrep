@@ -17,9 +17,25 @@ let currentProfile = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
     ensureMobileMenu();
+
+    // Detect standalone login / signup page mode
+    const path = window.location.pathname.toLowerCase();
+    const params = new URLSearchParams(window.location.search);
+    if (path.includes('signup') || params.get('mode') === 'signup') {
+        authMode = 'signup';
+    }
+    if (path.includes('login') || path.includes('signup')) {
+        updateAuthUI();
+    }
+
     // Check active session on load
     const { data: { session } } = await supabase.auth.getSession();
     handleSessionState(session);
+
+    if (session && (path.includes('login') || path.includes('signup'))) {
+        window.location.href = '/dashboard';
+        return;
+    }
 
     // Listen for auth changes
     supabase.auth.onAuthStateChange((event, session) => {
@@ -65,6 +81,8 @@ function getCurrentPageKey() {
     if (path.includes('dashboard')) return 'dashboard';
     if (path.includes('admin')) return 'admin';
     if (path.includes('about')) return 'about';
+    if (path.includes('signup')) return 'signup';
+    if (path.includes('login')) return 'login';
     if (path.includes('quiz') || path.includes('fds') || path.includes('/os') || path.includes('iot') || path.includes('math')) return 'quiz';
     return 'home';
 }
@@ -158,10 +176,16 @@ function renderNavbar(session, profile) {
         html += `<a href='#' class='nav-logout' onclick="event.preventDefault(); closeMobileMenu(); handleLogout()">Logout</a>`;
         nav.innerHTML = html;
     } else {
+        const isOnAuthPage = page === 'login' || page === 'signup';
         let html = `<a href='/'${cls('home')}>Home</a>`;
         html += `<a href='/about'${cls('about')}>About</a>`;
-        html += `<a href='#' onclick="event.preventDefault(); closeMobileMenu(); openAuthModal('login')">Login</a>`;
-        html += `<a href='#' class='nav-cta' onclick="event.preventDefault(); closeMobileMenu(); openAuthModal('signup')">Sign Up</a>`;
+        if (isOnAuthPage) {
+            html += `<a href='/login'${cls('login')} onclick="if(window.location.pathname.includes('login')){event.preventDefault(); setAuthMode('login');}">Login</a>`;
+            html += `<a href='/signup'${cls('signup', 'nav-cta')} onclick="if(window.location.pathname.includes('login')){event.preventDefault(); setAuthMode('signup');}">Sign Up</a>`;
+        } else {
+            html += `<a href='/login' onclick="event.preventDefault(); closeMobileMenu(); openAuthModal('login')">Login</a>`;
+            html += `<a href='/signup' class='nav-cta' onclick="event.preventDefault(); closeMobileMenu(); openAuthModal('signup')">Sign Up</a>`;
+        }
         nav.innerHTML = html;
     }
 
@@ -205,9 +229,19 @@ async function handleSessionState(session) {
 }
 
 // Modal functions
+function setAuthMode(mode) {
+    authMode = mode;
+    updateAuthUI();
+}
+
 function openAuthModal(mode) {
     authMode = mode;
-    document.getElementById('auth-modal-overlay').style.display = 'flex';
+    const overlay = document.getElementById('auth-modal-overlay');
+    if (!overlay) {
+        window.location.href = mode === 'signup' ? '/signup' : '/login';
+        return;
+    }
+    overlay.style.display = 'flex';
     updateAuthUI();
 }
 
@@ -239,23 +273,37 @@ function updateAuthUI() {
     const toggleLink = document.getElementById('auth-toggle-link');
     const nameInput = document.getElementById('auth-fullname');
     const errorMsg = document.getElementById('auth-error-msg');
+    const loginTab = document.getElementById('auth-tab-login');
+    const signupTab = document.getElementById('auth-tab-signup');
+    if (!title || !actionBtn || !errorMsg) return;
     
     errorMsg.style.display = 'none';
+
+    if (loginTab && signupTab) {
+        loginTab.classList.toggle('active', authMode === 'login');
+        signupTab.classList.toggle('active', authMode === 'signup');
+    }
 
     if (authMode === 'login') {
         title.textContent = 'Welcome Back';
         if (subtitle) subtitle.textContent = 'Sign in to track your CAT prep progress';
         actionBtn.textContent = 'Log In';
-        toggleText.textContent = "Don't have an account?";
+        if (toggleText) toggleText.textContent = "Don't have an account?";
         if (toggleLink) toggleLink.textContent = 'Sign Up';
-        nameInput.style.display = 'none';
+        if (nameInput) nameInput.style.display = 'none';
+        if (window.location.pathname.toLowerCase().includes('login') || window.location.pathname.toLowerCase().includes('signup')) {
+            document.title = 'Login - MatoshriCATPrep';
+        }
     } else {
         title.textContent = 'Create Account';
         if (subtitle) subtitle.textContent = 'Start tracking your quizzes, XP, and progress';
         actionBtn.textContent = 'Sign Up';
-        toggleText.textContent = 'Already have an account?';
+        if (toggleText) toggleText.textContent = 'Already have an account?';
         if (toggleLink) toggleLink.textContent = 'Log In';
-        nameInput.style.display = 'block';
+        if (nameInput) nameInput.style.display = 'block';
+        if (window.location.pathname.toLowerCase().includes('login') || window.location.pathname.toLowerCase().includes('signup')) {
+            document.title = 'Sign Up - MatoshriCATPrep';
+        }
     }
 }
 
@@ -288,8 +336,9 @@ async function handleAuthAction() {
                 password: password
             });
             if (error) throw error;
-            closeAuthModal();
-            if (window.location.pathname === '/' || window.location.pathname === '/index.html') {
+            if (document.getElementById('auth-modal-overlay')) closeAuthModal();
+            const p = window.location.pathname.toLowerCase();
+            if (p === '/' || p === '/index.html' || p.includes('login') || p.includes('signup')) {
                 window.location.href = '/dashboard';
             }
         } else {

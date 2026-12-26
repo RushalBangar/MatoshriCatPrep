@@ -36,8 +36,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const { data: { session } } = await supabase.auth.getSession();
         
         if (!session) {
-            // Not logged in, redirect to home
-            window.location.href = '/';
+            // Not logged in, redirect to login page
+            window.location.href = '/login';
             return;
         }
 
