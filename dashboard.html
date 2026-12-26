@@ -19,8 +19,8 @@
     <script src="js/auth.js"></script>
 </head>
 <body>
-    <div style="background: linear-gradient(90deg, #f59e0b, #d97706); color: white; text-align: center; padding: 10px; font-weight: 600; font-size: 0.95rem; z-index: 10000; position: relative;">
-        🚧 Notice: MatoshriCATPrep v2.0 is currently under active construction and maintenance. Some features may be temporarily unavailable. 🚧
+    <div class="notice-banner">
+        🚧 Notice: MatoshriCATPrep v2.0 is currently under active construction and maintenance. Some features may be temporarily unavailable.
     </div>
 
     <div class="bg-orb orb-primary"></div>
@@ -28,101 +28,154 @@
 
     <header class="site-header">
         <a class='logo-area' href='/'>
-            <img src="assets/logo.png" height="50" width="50" alt="MatoshriCATPrep Logo">
+            <img src="assets/logo.png" height="42" width="42" alt="MatoshriCATPrep Logo">
             <b>Matoshri College of Engineering And Research Center</b>
         </a>
         <nav id="main-nav">
             <a href='/'>Home</a>
-            <a href="#" onclick="handleLogout()">Logout</a>
+            <a href='/about'>About</a>
+            <a href="#" onclick="event.preventDefault(); handleLogout()">Logout</a>
         </nav>
     </header>
 
-    <main class="page-container">
-        <!-- Dashboard Header -->
-        <section class="animate-up" style="margin-bottom: 2rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+    <main class="dash-container">
+        <!-- Hero Welcome Header -->
+        <section class="dash-hero animate-up">
+            <div class="dash-user-cluster">
+                <div class="dash-avatar" id="dash-avatar">S</div>
                 <div>
-                    <h1 class="text-hero" style="font-size: 2.5rem; margin: 0;">Welcome, <span id="dash-name" class="text-gradient">Student</span>!</h1>
-                    <p class="subtitle" id="dash-info">Branch: Loading... | Semester: Loading...</p>
-                </div>
-                <div class="glass-card" style="padding: 1rem 1.5rem; display: flex; gap: 1.5rem; text-align: center;">
-                    <div>
-                        <div style="font-size: 0.9rem; color: var(--text-secondary);">Total XP</div>
-                        <div style="font-size: 1.5rem; font-weight: 700; color: #f43f5e;" id="dash-xp">0 XP</div>
-                    </div>
-                    <div>
-                        <div style="font-size: 0.9rem; color: var(--text-secondary);">Quizzes Passed</div>
-                        <div style="font-size: 1.5rem; font-weight: 700; color: #06b6d4;" id="dash-passed">0</div>
+                    <h1 class="dash-greeting">Welcome, <span id="dash-name" class="text-gradient">Student</span></h1>
+                    <div class="dash-meta-row" id="dash-info">
+                        <span class="dash-chip">Branch: Loading...</span>
+                        <span class="dash-chip">Semester: Loading...</span>
                     </div>
                 </div>
             </div>
-            <button class="btn-primary btn-outline" style="margin-top: 1rem; padding: 8px 16px; font-size: 0.9rem;" onclick="openProfileSetupModal()">Edit Profile</button>
+            <button type="button" class="dash-edit-btn" onclick="openProfileSetupModal(false)">Edit Profile</button>
+        </section>
+
+        <!-- KPI Stats Strip -->
+        <section class="dash-stats-grid animate-up delay-1">
+            <div class="dash-stat-card">
+                <div class="dash-stat-icon">✨</div>
+                <div>
+                    <div class="dash-stat-label">Total XP</div>
+                    <div class="dash-stat-value" id="dash-xp">0 XP</div>
+                </div>
+            </div>
+            <div class="dash-stat-card">
+                <div class="dash-stat-icon">✅</div>
+                <div>
+                    <div class="dash-stat-label">Quizzes Passed</div>
+                    <div class="dash-stat-value" id="dash-passed">0</div>
+                </div>
+            </div>
+            <div class="dash-stat-card">
+                <div class="dash-stat-icon">📝</div>
+                <div>
+                    <div class="dash-stat-label">Total Attempts</div>
+                    <div class="dash-stat-value" id="dash-attempts">0</div>
+                </div>
+            </div>
+            <div class="dash-stat-card">
+                <div class="dash-stat-icon">🎯</div>
+                <div>
+                    <div class="dash-stat-label">Avg. Accuracy</div>
+                    <div class="dash-stat-value" id="dash-accuracy">0%</div>
+                </div>
+            </div>
         </section>
 
         <!-- Subjects Grid -->
-        <section class="section-spacing animate-up delay-1">
-            <h2 class="section-heading">Your Subjects</h2>
-            <div class="grid-2-col" id="subjects-container">
-                <!-- Subjects will be dynamically injected here -->
-                <p style="color: var(--text-secondary);">Loading subjects...</p>
+        <section class="animate-up delay-1">
+            <div class="dash-section-head">
+                <h2 class="dash-section-title">Your Subjects</h2>
+                <span class="dash-section-sub" id="subjects-count">Tailored to your syllabus</span>
+            </div>
+            <div class="dash-subjects-grid" id="subjects-container">
+                <p class="dash-empty">Loading subjects...</p>
             </div>
         </section>
 
-        <div class="grid-2-col" style="margin-top: 2rem; align-items: start;">
-            <!-- Analytics Section -->
-            <section class="animate-up delay-2">
-                <h2 class="section-heading" style="font-size: 1.8rem;">Your Analytics</h2>
-                <div class="glass-card" style="padding: 2rem;">
-                    <div class="grid-2-col" id="charts-container">
-                        <canvas id="progressChart" style="width: 100%; height: 250px;"></canvas>
-                        <canvas id="radarChart" style="width: 100%; height: 250px;"></canvas>
+        <!-- Main Workspace: Analytics + Leaderboard -->
+        <div class="dash-main-grid animate-up delay-2">
+            <!-- Analytics Panel -->
+            <section class="dash-panel">
+                <div class="dash-section-head">
+                    <h2 class="dash-section-title">Analytics</h2>
+                    <div class="ios-segmented" role="tablist" aria-label="Analytics view">
+                        <button type="button" class="ios-seg-btn active" id="tab-trend" onclick="switchChartTab('trend')">Score Trend</button>
+                        <button type="button" class="ios-seg-btn" id="tab-mastery" onclick="switchChartTab('mastery')">Subject Mastery</button>
                     </div>
-                    <p id="chart-empty-state" style="color: rgba(255,255,255,0.5); text-align: center; display: none;">Complete a quiz to see your analytics here.</p>
                 </div>
+                <div id="charts-container">
+                    <div class="dash-chart-stage" id="trend-chart-wrap">
+                        <canvas id="progressChart"></canvas>
+                    </div>
+                    <div class="dash-chart-stage" id="mastery-chart-wrap" style="display: none;">
+                        <canvas id="radarChart"></canvas>
+                    </div>
+                </div>
+                <p id="chart-empty-state" class="dash-empty" style="display: none;">Complete a quiz to unlock your analytics charts.</p>
             </section>
 
-            <!-- Leaderboard Section -->
-            <section class="animate-up delay-3">
-                <h2 class="section-heading" style="font-size: 1.8rem;">Leaderboard <span style="font-size: 1rem; color: var(--text-secondary);">(Top XP)</span></h2>
-                <div class="glass-card" style="padding: 0; overflow: hidden;">
-                    <div id="leaderboard-container">
-                        <div style="padding: 2rem; text-align: center; color: rgba(255,255,255,0.5);">Loading Leaderboard...</div>
-                    </div>
+            <!-- Leaderboard Panel -->
+            <section class="dash-panel">
+                <div class="dash-section-head">
+                    <h2 class="dash-section-title">Leaderboard</h2>
+                    <span class="dash-section-sub">Top XP in your branch</span>
+                </div>
+                <div id="leaderboard-container">
+                    <p class="dash-empty">Loading leaderboard...</p>
                 </div>
             </section>
         </div>
 
-        <!-- Achievements Section -->
-        <section class="animate-up delay-4" style="margin-top: 2rem;">
-            <h2 class="section-heading" style="font-size: 1.8rem;">Your Achievements</h2>
-            <div class="glass-card" style="padding: 2rem;">
-                <div id="badges-container" style="display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: center;">
-                    <p style="color: rgba(255,255,255,0.5);">Loading achievements...</p>
+        <!-- Bottom Grid: Achievements + Recent Activity -->
+        <div class="dash-bottom-grid animate-up delay-3">
+            <!-- Achievements -->
+            <section class="dash-panel">
+                <div class="dash-section-head">
+                    <h2 class="dash-section-title">Achievements</h2>
+                    <span class="dash-section-sub" id="badges-summary">0 / 4 unlocked</span>
                 </div>
-            </div>
-        </section>
-
-        <!-- Recent Activity Section -->
-        <section class="animate-up delay-5" style="margin-top: 2rem; margin-bottom: 3rem;">
-            <h2 class="section-heading" style="font-size: 1.8rem;">Recent Activity</h2>
-            <div class="glass-card" style="padding: 1.5rem;">
-                <div id="activity-feed">
-                    <p style="color: rgba(255,255,255,0.5); text-align: center;">Loading activity...</p>
+                <div class="dash-badges-grid" id="badges-container">
+                    <p class="dash-empty">Loading achievements...</p>
                 </div>
-            </div>
-        </section>
+            </section>
 
+            <!-- Recent Activity -->
+            <section class="dash-panel">
+                <div class="dash-section-head">
+                    <h2 class="dash-section-title">Recent Activity</h2>
+                    <span class="dash-section-sub">Latest 5 attempts</span>
+                </div>
+                <div class="dash-activity-list" id="activity-feed">
+                    <p class="dash-empty">Loading activity...</p>
+                </div>
+            </section>
+        </div>
     </main>
 
-    <!-- Profile Setup Modal -->
-    <div class="custom-modal-overlay" id="profile-modal-overlay" style="display: none; z-index: 1000;">
-        <div class="custom-modal-box" style="width: 400px; max-width: 90%;">
-            <div class="custom-modal-title" style="font-size: 1.8rem;">Setup Profile</div>
-            <p class="custom-modal-message" style="margin-bottom: 1.5rem;">Select your branch and semester to see relevant quizzes.</p>
+    <footer class="site-footer">
+        <div class="footer-bottom" style="border-top: none; padding-top: 0;">
+            <p>© 2026 - Created by Rushal Bangar | Matoshri College of Engineering And Research Center</p>
+        </div>
+    </footer>
+
+    <!-- Profile Setup Modal (iPhone Liquid Glass) -->
+    <div class="custom-modal-overlay" id="profile-modal-overlay" style="display: none;">
+        <div class="custom-modal-box auth-modal-box">
+            <button type="button" class="auth-close-btn" id="close-profile-modal-btn" onclick="closeProfileSetupModal()" aria-label="Close modal">&times;</button>
+
+            <div class="auth-header">
+                <div class="auth-title">Setup Profile</div>
+                <p class="auth-subtitle">Select your branch and semester to see relevant quizzes</p>
+            </div>
             
-            <div style="display: flex; flex-direction: column; gap: 1rem; text-align: left; margin-bottom: 1.5rem;">
-                <label style="color: var(--text-primary); font-weight: 600;">Branch</label>
-                <select id="profile-branch" class="glass-input" style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(15,23,42,0.9); color: white; font-family: 'Outfit', sans-serif;">
+            <div class="auth-fields" style="text-align: left;">
+                <label for="profile-branch" style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 500; margin-bottom: -0.35rem;">Branch</label>
+                <select id="profile-branch" class="glass-input">
                     <option value="" disabled selected>Select Branch</option>
                     <option value="Computer">Computer Engineering</option>
                     <option value="IT">Information Technology</option>
@@ -134,8 +187,8 @@
                     <option value="Mechanical">Mechanical Engineering</option>
                 </select>
 
-                <label style="color: var(--text-primary); font-weight: 600; margin-top: 10px;">Semester</label>
-                <select id="profile-sem" class="glass-input" style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(15,23,42,0.9); color: white; font-family: 'Outfit', sans-serif;">
+                <label for="profile-sem" style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 500; margin-top: 0.35rem; margin-bottom: -0.35rem;">Semester</label>
+                <select id="profile-sem" class="glass-input">
                     <option value="" disabled selected>Select Semester</option>
                     <option value="1">Semester 1</option>
                     <option value="2">Semester 2</option>
@@ -148,9 +201,9 @@
                 </select>
             </div>
             
-            <p id="profile-error" style="color: #ff4d4d; font-size: 0.9rem; margin-bottom: 1rem; display: none;"></p>
+            <p id="profile-error" class="auth-error" style="margin-top: 1rem;"></p>
             
-            <button class="neon-pill-btn" style="width: 100%;" id="save-profile-btn" onclick="saveProfile()">Save Profile</button>
+            <button type="button" class="auth-submit-btn" id="save-profile-btn" onclick="saveProfile()">Save Profile</button>
         </div>
     </div>
 

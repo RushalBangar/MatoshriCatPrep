@@ -32,42 +32,58 @@ function showCustomModal(title, message, callback) {
 }
 
 const subject = window.subjectKey || 'fds';
+const subjectLabel = subject === 'maths' ? 'MATH' : subject.toUpperCase();
 
-document.getElementById('quiz-title').innerHTML = `<span class="text-gradient">CAT ${subject.toUpperCase()} Quiz</span>`;
-document.title = `CAT ${subject.toUpperCase()} Quiz - MatoshriCATPrep`;
+document.getElementById('quiz-title').innerHTML = `<span class="text-gradient">CAT ${subjectLabel} Quiz</span>`;
+document.title = `CAT ${subjectLabel} Quiz - MatoshriCATPrep`;
+
+let autoSubmitTriggered = false;
+
+function triggerAutoSubmit(title, message) {
+    if (!quizInProgress || autoSubmitTriggered) return;
+    autoSubmitTriggered = true;
+    clearInterval(timerInterval);
+    showCustomModal(title, message, () => showScore());
+}
 
 document.addEventListener("visibilitychange", () => {
     if (document.hidden && quizInProgress) {
-        clearInterval(timerInterval);
-        showCustomModal("Tab Changed", "You left the tab. The quiz will be submitted automatically.", () => showScore());
+        triggerAutoSubmit("Tab Changed", "You left the tab. The quiz will be submitted automatically.");
     }
 });
 
 window.addEventListener("blur", () => {
-    if (quizInProgress) {
-        clearInterval(timerInterval);
-        showCustomModal("Focus Lost", "Opening other apps or overlays is not allowed. The quiz will be submitted automatically.", () => showScore());
+    if (quizInProgress && !isEnteringFullscreen) {
+        triggerAutoSubmit("Focus Lost", "Opening other apps or overlays is not allowed. The quiz will be submitted automatically.");
     }
 });
 
 // Anti-Cheat: Fullscreen Change Listener
 document.addEventListener("fullscreenchange", () => {
     if (isFullscreenEngaged && !document.fullscreenElement && quizInProgress) {
-        clearInterval(timerInterval);
-        showCustomModal("Fullscreen Exited", "You exited fullscreen mode. The quiz will be submitted automatically.", () => showScore());
+        triggerAutoSubmit("Fullscreen Exited", "You exited fullscreen mode. The quiz will be submitted automatically.");
     }
 });
 
-// Anti-Cheat: Disable Right-Click
-document.addEventListener('contextmenu', event => event.preventDefault());
+// Anti-Cheat: Disable Right-Click only during active quiz
+document.addEventListener('contextmenu', event => {
+    if (quizInProgress) event.preventDefault();
+});
 
-// Anti-Cheat: Disable Copy, Cut, Paste
-document.addEventListener('copy', event => event.preventDefault());
-document.addEventListener('cut', event => event.preventDefault());
-document.addEventListener('paste', event => event.preventDefault());
+// Anti-Cheat: Disable Copy, Cut, Paste only during active quiz
+document.addEventListener('copy', event => {
+    if (quizInProgress) event.preventDefault();
+});
+document.addEventListener('cut', event => {
+    if (quizInProgress) event.preventDefault();
+});
+document.addEventListener('paste', event => {
+    if (quizInProgress) event.preventDefault();
+});
 
-// Anti-Cheat: Block specific keyboard shortcuts
+// Anti-Cheat: Block specific keyboard shortcuts only during active quiz
 document.addEventListener('keydown', (e) => {
+    if (!quizInProgress) return;
     // Block F12
     if (e.key === 'F12') {
         e.preventDefault();
@@ -82,11 +98,15 @@ document.addEventListener('keydown', (e) => {
 });
 
 function startTimer() {
+    timerDisplay.classList.remove('warning');
     timerInterval = setInterval(() => {
         timeRemaining--;
         const minutes = Math.floor(timeRemaining / 60).toString().padStart(2, '0');
         const seconds = (timeRemaining % 60).toString().padStart(2, '0');
         timerDisplay.textContent = `${minutes}:${seconds}`;
+        if (timeRemaining <= 60) {
+            timerDisplay.classList.add('warning');
+        }
         if (timeRemaining <= 0) showScore();
     }, 1000);
 }
@@ -101,6 +121,7 @@ function shuffle(array) {
 }
 
 let isFullscreenEngaged = false;
+let isEnteringFullscreen = false;
 
 async function startQuiz() {
     // Temporary: Login enforcement disabled
@@ -115,8 +136,10 @@ async function startQuiz() {
     startContainer.style.display = "none";
     errorState.style.display = "none";
     loadingState.style.display = "flex";
+    autoSubmitTriggered = false;
 
     // Request Fullscreen
+    isEnteringFullscreen = true;
     try {
         if (document.documentElement.requestFullscreen) {
             await document.documentElement.requestFullscreen();
@@ -127,6 +150,8 @@ async function startQuiz() {
         }
     } catch (err) {
         console.log("Fullscreen request failed or not supported. Proceeding without enforcement.", err);
+    } finally {
+        setTimeout(() => { isEnteringFullscreen = false; }, 300);
     }
 
     try {
@@ -142,6 +167,7 @@ async function startQuiz() {
         loadingState.style.display = "none";
         document.getElementById("sticky-quiz-header").style.display = "flex";
         quizContainer.style.display = "block";
+        document.body.classList.add('quiz-active');
         quizInProgress = true;
         timeRemaining = 1800;
         startTimer();
@@ -167,7 +193,7 @@ function loadQuestion() {
 
     // Map options to <li> tags, passing the index to checkAnswer
     let optionsHTML = questionData.options.map((option, index) => {
-        return `<li onclick="checkAnswer(this, ${index})">${option}</li>`
+        return `<li role="button" tabindex="0" onclick="checkAnswer(this, ${index})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();checkAnswer(this, ${index});}">${option}</li>`
     }).join('');
 
     questionContainer.innerHTML = `
@@ -191,16 +217,18 @@ async function checkAnswer(element, selectedIndex) {
 
     const questionId = questions[currentQuestion].id;
 
-    // Add a temporary loading state to the clicked option
-    element.innerHTML += ' <span class="spinner" style="width: 15px; height: 15px; border-width: 2px;"></span>';
+    // Add a temporary loading state to the clicked option without corrupting MathJax DOM
+    const spinnerEl = document.createElement('span');
+    spinnerEl.className = 'spinner';
+    spinnerEl.style.cssText = 'width: 15px; height: 15px; border-width: 2px; display: inline-block; margin-left: 8px; vertical-align: middle;';
+    element.appendChild(spinnerEl);
 
     try {
         // Verify answer with the backend
         const result = await verifyAnswer(questionId, selectedIndex);
 
         // Remove spinner
-        const spinner = element.querySelector('.spinner');
-        if (spinner) spinner.remove();
+        spinnerEl.remove();
 
         // Record answers for review later
         questions[currentQuestion].userChoice = selectedIndex;
@@ -245,6 +273,7 @@ function nextQuestion() {
 async function showScore() {
     if (!quizInProgress) return;
     quizInProgress = false;
+    document.body.classList.remove('quiz-active');
     clearInterval(timerInterval);
     quizContainer.style.display = "none";
     document.getElementById("sticky-quiz-header").style.display = "none";

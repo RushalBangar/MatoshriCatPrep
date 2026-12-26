@@ -98,15 +98,12 @@ class CursorTrail {
         this.particles = [];
         this.mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
 
-        // Expanded, vibrant cosmic color palette
+        // Refined cosmic starlight cursor palette
         this.colors = [
-            '#00ffff', // Cyan
-            '#00bfff', // Deep Sky Blue
-            '#8a2be2', // Blue Violet
-            '#ff00ff', // Magenta
-            '#ff1493', // Deep Pink
-            '#ffb6c1', // Light Pink
-            '#ffd700'  // Gold/Yellow
+            'rgba(255, 255, 255, 0.75)',
+            'rgba(56, 189, 248, 0.65)',
+            'rgba(167, 139, 250, 0.60)',
+            'rgba(244, 114, 182, 0.50)'
         ];
 
         this.setupCanvas();
@@ -121,7 +118,7 @@ class CursorTrail {
         this.canvas.style.top = '0';
         this.canvas.style.left = '0';
         this.canvas.style.pointerEvents = 'none'; // Don't block clicks
-        this.canvas.style.zIndex = '9999'; // Keep on top of everything
+        this.canvas.style.zIndex = '-1'; // Subtle ambient layer behind glass UI & modals
 
         if (!document.body.contains(this.canvas)) {
             document.body.appendChild(this.canvas);
@@ -182,10 +179,9 @@ class CursorTrail {
             p.x += p.speedX;
             p.y += p.speedY;
 
-            // Slower fade out for a longer tail (was 0.03, now 0.015)
-            p.life -= 0.015;
-            // Slower shrink (was 0.95, now 0.98)
-            p.size *= 0.98;
+            // Soft fade out for a subtle glassy sparkle
+            p.life -= 0.028;
+            p.size *= 0.96;
 
             // Remove dead particles
             if (p.life <= 0 || p.size <= 0.2) {

@@ -24,7 +24,40 @@ document.addEventListener('DOMContentLoaded', async () => {
     supabase.auth.onAuthStateChange((event, session) => {
         handleSessionState(session);
     });
+
+    // Modal UX: close on backdrop click, Escape key, and submit on Enter
+    const authOverlay = document.getElementById('auth-modal-overlay');
+    if (authOverlay) {
+        authOverlay.addEventListener('click', (e) => {
+            if (e.target === authOverlay) closeAuthModal();
+        });
+    }
+
+    ['auth-email', 'auth-password', 'auth-fullname'].forEach(id => {
+        const input = document.getElementById(id);
+        if (input) {
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAuthAction();
+                }
+            });
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && authOverlay && authOverlay.style.display === 'flex') {
+            closeAuthModal();
+        }
+    });
 });
+
+function handleBranchClick(event) {
+    if (!currentUser) {
+        event.preventDefault();
+        openAuthModal('login');
+    }
+}
 
 async function handleSessionState(session) {
     const loginBtn = document.getElementById('nav-login-btn');
@@ -70,10 +103,23 @@ function toggleAuthMode() {
     updateAuthUI();
 }
 
+function togglePasswordVisibility(btn) {
+    const input = document.getElementById('auth-password');
+    if (!input) return;
+    const isHidden = input.type === 'password';
+    input.type = isHidden ? 'text' : 'password';
+    btn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+    btn.innerHTML = isHidden
+        ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+        : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+}
+
 function updateAuthUI() {
     const title = document.getElementById('auth-modal-title');
+    const subtitle = document.getElementById('auth-modal-subtitle');
     const actionBtn = document.getElementById('auth-action-btn');
     const toggleText = document.getElementById('auth-toggle-text');
+    const toggleLink = document.getElementById('auth-toggle-link');
     const nameInput = document.getElementById('auth-fullname');
     const errorMsg = document.getElementById('auth-error-msg');
     
@@ -81,13 +127,17 @@ function updateAuthUI() {
 
     if (authMode === 'login') {
         title.textContent = 'Welcome Back';
+        if (subtitle) subtitle.textContent = 'Sign in to track your CAT prep progress';
         actionBtn.textContent = 'Log In';
         toggleText.textContent = "Don't have an account?";
+        if (toggleLink) toggleLink.textContent = 'Sign Up';
         nameInput.style.display = 'none';
     } else {
         title.textContent = 'Create Account';
+        if (subtitle) subtitle.textContent = 'Start tracking your quizzes, XP, and progress';
         actionBtn.textContent = 'Sign Up';
         toggleText.textContent = 'Already have an account?';
+        if (toggleLink) toggleLink.textContent = 'Log In';
         nameInput.style.display = 'block';
     }
 }
@@ -95,7 +145,9 @@ function updateAuthUI() {
 function showAuthError(msg, isSuccess = false) {
     const errorMsg = document.getElementById('auth-error-msg');
     errorMsg.textContent = msg;
-    errorMsg.style.color = isSuccess ? '#10b981' : '#ff4d4d';
+    errorMsg.style.color = isSuccess ? '#34d399' : '#fb7185';
+    errorMsg.style.background = isSuccess ? 'rgba(16, 185, 129, 0.1)' : 'rgba(244, 63, 94, 0.1)';
+    errorMsg.style.borderColor = isSuccess ? 'rgba(16, 185, 129, 0.25)' : 'rgba(244, 63, 94, 0.25)';
     errorMsg.style.display = 'block';
 }
 

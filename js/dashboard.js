@@ -1,4 +1,36 @@
+let loadedProfile = null;
+let currentSessionUserId = null;
+
+function switchChartTab(tab) {
+    const trendBtn = document.getElementById('tab-trend');
+    const masteryBtn = document.getElementById('tab-mastery');
+    const trendWrap = document.getElementById('trend-chart-wrap');
+    const masteryWrap = document.getElementById('mastery-chart-wrap');
+    if (!trendBtn || !masteryBtn || !trendWrap || !masteryWrap) return;
+
+    const showTrend = tab === 'trend';
+    trendBtn.classList.toggle('active', showTrend);
+    masteryBtn.classList.toggle('active', !showTrend);
+    trendWrap.style.display = showTrend ? 'block' : 'none';
+    masteryWrap.style.display = showTrend ? 'none' : 'block';
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
+    const profileOverlay = document.getElementById('profile-modal-overlay');
+    if (profileOverlay) {
+        profileOverlay.addEventListener('click', (e) => {
+            if (e.target === profileOverlay && loadedProfile && loadedProfile.branch && loadedProfile.semester) {
+                closeProfileSetupModal();
+            }
+        });
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && profileOverlay && profileOverlay.style.display === 'flex' && loadedProfile && loadedProfile.branch && loadedProfile.semester) {
+            closeProfileSetupModal();
+        }
+    });
+
     // Wait slightly to ensure auth state is loaded from auth.js if they load concurrently
     setTimeout(async () => {
         const { data: { session } } = await supabase.auth.getSession();
@@ -10,7 +42,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         const user = session.user;
-        document.getElementById('dash-name').textContent = user.user_metadata.full_name || 'Student';
+        currentSessionUserId = user.id;
+        const displayName = user.user_metadata.full_name || user.email.split('@')[0] || 'Student';
+        document.getElementById('dash-name').textContent = displayName;
+        const avatarEl = document.getElementById('dash-avatar');
+        if (avatarEl) avatarEl.textContent = displayName.trim().charAt(0).toUpperCase();
 
         // Fetch Profile
         const { data: profile, error } = await supabase
@@ -25,24 +61,33 @@ document.addEventListener('DOMContentLoaded', async () => {
                 // Auto-create the missing profile
                 await supabase.from('profiles').insert({
                     id: user.id,
-                    full_name: user.user_metadata.full_name || user.email.split('@')[0],
+                    full_name: displayName,
                     email: user.email,
                     role: 'student'
                 });
                 // Open modal since it's a new profile
-                openProfileSetupModal();
+                openProfileSetupModal(true);
                 return;
             }
             console.error("Error fetching profile:", error);
             return;
         }
 
+        loadedProfile = profile;
+        if (profile.full_name) {
+            document.getElementById('dash-name').textContent = profile.full_name;
+            if (avatarEl) avatarEl.textContent = profile.full_name.trim().charAt(0).toUpperCase();
+        }
+
         if (!profile.branch || !profile.semester) {
             // Force setup
-            openProfileSetupModal();
+            openProfileSetupModal(true);
         } else {
-            // Display Profile Info
-            document.getElementById('dash-info').textContent = `Branch: ${profile.branch} | Semester: ${profile.semester}`;
+            // Display Profile Info as frosted chips
+            document.getElementById('dash-info').innerHTML = `
+                <span class="dash-chip">${profile.branch}</span>
+                <span class="dash-chip">Semester ${profile.semester}</span>
+            `;
             document.getElementById('dash-xp').textContent = `${profile.total_xp || 0} XP`;
             
             // Fetch relevant subjects
@@ -55,8 +100,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     }, 500);
 });
 
-function openProfileSetupModal() {
+function openProfileSetupModal(isForced = false) {
+    const closeBtn = document.getElementById('close-profile-modal-btn');
+    if (closeBtn) {
+        closeBtn.style.display = isForced ? 'none' : 'block';
+    }
+    if (loadedProfile) {
+        if (loadedProfile.branch) document.getElementById('profile-branch').value = loadedProfile.branch;
+        if (loadedProfile.semester) document.getElementById('profile-sem').value = String(loadedProfile.semester);
+    }
+    document.getElementById('profile-error').style.display = 'none';
     document.getElementById('profile-modal-overlay').style.display = 'flex';
+}
+
+function closeProfileSetupModal() {
+    document.getElementById('profile-modal-overlay').style.display = 'none';
 }
 
 async function saveProfile() {
@@ -111,19 +169,26 @@ async function loadSubjects(branch, semester) {
     }
 
     if (subjects.length === 0) {
-        container.innerHTML = `<p style="color: var(--text-secondary);">No subjects available for Semester ${semester} ${branch} yet.</p>`;
+        container.innerHTML = `<p class="dash-empty">No subjects available for Semester ${semester} ${branch} yet.</p>`;
         return;
     }
 
+    const countEl = document.getElementById('subjects-count');
+    if (countEl) countEl.textContent = `${subjects.length} subject${subjects.length === 1 ? '' : 's'} available`;
+
     let html = '';
-    const icons = ['📊', '💻', '⚙️', '📐', '🔬', '🔋', '🌍', '📚']; // random icons based on index
+    const icons = ['📊', '💻', '⚙️', '📐', '🔬', '🔋', '🌍', '📚'];
     
     subjects.forEach((sub, i) => {
         const icon = icons[i % icons.length];
         html += `
-            <a class='glass-card subject-card' href='/quiz.html?subject=${sub.name}'>
-                <span class="subject-icon">${icon}</span>
-                <span class="subject-text">${sub.display_name}</span>
+            <a class="dash-subject-card" href="/quiz.html?subject=${sub.name}">
+                <div class="dash-subject-icon">${icon}</div>
+                <div class="dash-subject-info">
+                    <div class="dash-subject-name">${sub.display_name}</div>
+                    <div class="dash-subject-meta">${sub.name.toUpperCase()} • Start quiz</div>
+                </div>
+                <span class="dash-subject-arrow">→</span>
             </a>
         `;
     });
@@ -143,20 +208,26 @@ async function loadAnalytics(userId) {
     if (error || !attempts || attempts.length === 0) {
         document.getElementById('charts-container').style.display = 'none';
         document.getElementById('chart-empty-state').style.display = 'block';
-        document.getElementById('activity-feed').innerHTML = '<p style="color: rgba(255,255,255,0.5); text-align: center;">No activity yet.</p>';
+        document.getElementById('activity-feed').innerHTML = '<p class="dash-empty">No activity yet. Start a subject quiz above!</p>';
         renderBadges([]);
         return;
     }
 
-    // Update passed count
+    // Update KPI stats
     const passedQuizzes = attempts.filter(a => (a.score / a.total_questions) >= 0.4).length;
-    document.getElementById('dash-passed').textContent = passedQuizzes;
+    const totalScore = attempts.reduce((sum, a) => sum + (a.score || 0), 0);
+    const totalQuestions = attempts.reduce((sum, a) => sum + (a.total_questions || 0), 0);
+    const avgAccuracy = totalQuestions > 0 ? Math.round((totalScore / totalQuestions) * 100) : 0;
 
-    // Draw Chart
+    document.getElementById('dash-passed').textContent = passedQuizzes;
+    const attemptsEl = document.getElementById('dash-attempts');
+    const accuracyEl = document.getElementById('dash-accuracy');
+    if (attemptsEl) attemptsEl.textContent = attempts.length;
+    if (accuracyEl) accuracyEl.textContent = `${avgAccuracy}%`;
+
+    // Draw Score Trend Line Chart
     const ctx = document.getElementById('progressChart').getContext('2d');
-    
-    // Format data for chart
-    const labels = attempts.map((a, i) => `Attempt ${i + 1} (${a.subject.toUpperCase()})`);
+    const labels = attempts.map((a, i) => `#${i + 1} ${a.subject.toUpperCase()}`);
     const scores = attempts.map(a => Math.round((a.score / a.total_questions) * 100));
 
     new Chart(ctx, {
@@ -164,15 +235,18 @@ async function loadAnalytics(userId) {
         data: {
             labels: labels,
             datasets: [{
-                label: 'Score Percentage (%)',
+                label: 'Score (%)',
                 data: scores,
-                borderColor: '#06b6d4',
-                backgroundColor: 'rgba(6, 182, 212, 0.2)',
-                borderWidth: 3,
-                pointBackgroundColor: '#f43f5e',
-                pointRadius: 5,
+                borderColor: '#38bdf8',
+                backgroundColor: 'rgba(56, 189, 248, 0.16)',
+                borderWidth: 2.5,
+                pointBackgroundColor: '#ffffff',
+                pointBorderColor: '#38bdf8',
+                pointBorderWidth: 2,
+                pointRadius: 4,
+                pointHoverRadius: 6,
                 fill: true,
-                tension: 0.4
+                tension: 0.38
             }]
         },
         options: {
@@ -182,12 +256,12 @@ async function loadAnalytics(userId) {
                 y: {
                     beginAtZero: true,
                     max: 100,
-                    grid: { color: 'rgba(255,255,255,0.1)' },
-                    ticks: { color: '#94a3b8' }
+                    grid: { color: 'rgba(255,255,255,0.08)' },
+                    ticks: { color: 'rgba(255,255,255,0.58)', font: { family: 'Outfit' } }
                 },
                 x: {
                     grid: { display: false },
-                    ticks: { color: '#94a3b8', maxRotation: 45, minRotation: 45 }
+                    ticks: { color: 'rgba(255,255,255,0.58)', maxRotation: 35, minRotation: 0, font: { family: 'Outfit' } }
                 }
             },
             plugins: {
@@ -196,13 +270,8 @@ async function loadAnalytics(userId) {
         }
     });
 
-    // Render Radar Chart
     renderRadarChart(attempts);
-
-    // Render Recent Activity
     renderRecentActivity(attempts);
-
-    // Render badges based on attempts
     renderBadges(attempts);
 }
 
@@ -263,27 +332,23 @@ function renderRadarChart(attempts) {
 
 function renderRecentActivity(attempts) {
     const feed = document.getElementById('activity-feed');
-    // Clone and reverse to get descending order
     const recent = [...attempts].reverse().slice(0, 5);
     
     let html = '';
     recent.forEach(a => {
-        const date = new Date(a.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit' });
+        const date = new Date(a.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
         const percentage = (a.score / a.total_questions) * 100;
-        const color = percentage >= 40 ? '#10b981' : '#f43f5e';
+        const passClass = percentage >= 40 ? 'pass' : 'fail';
         const mins = Math.floor(a.time_taken_seconds / 60);
         const secs = a.time_taken_seconds % 60;
         
         html += `
-            <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; border-bottom: 1px solid rgba(255,255,255,0.05);">
+            <div class="dash-activity-row">
                 <div>
-                    <div style="font-weight: 600; font-size: 1.1rem; color: var(--text-primary);">Quiz: ${a.subject.toUpperCase()}</div>
-                    <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 4px;">⏱️ ${mins}m ${secs}s • 📅 ${date}</div>
+                    <div class="dash-activity-title">${a.subject.toUpperCase()} Quiz</div>
+                    <div class="dash-activity-meta">⏱ ${mins}m ${secs}s · ${date}</div>
                 </div>
-                <div style="text-align: right;">
-                    <div style="font-weight: 700; font-size: 1.2rem; color: ${color};">${a.score}/${a.total_questions}</div>
-                    <div style="font-size: 0.8rem; color: ${color};">${percentage.toFixed(0)}%</div>
-                </div>
+                <div class="dash-score-pill ${passClass}">${a.score}/${a.total_questions} (${percentage.toFixed(0)}%)</div>
             </div>
         `;
     });
@@ -294,15 +359,13 @@ function renderRecentActivity(attempts) {
 function renderBadges(attempts) {
     const container = document.getElementById('badges-container');
     
-    // Define all badges
     const badges = [
-        { id: 'first_step', title: 'First Step', description: 'Completed your first quiz.', icon: '🏆', unlocked: false },
-        { id: 'on_a_roll', title: 'On a Roll', description: 'Completed 3 or more quizzes.', icon: '🔥', unlocked: false },
-        { id: 'perfectionist', title: 'Perfectionist', description: 'Scored 100% on a quiz.', icon: '💯', unlocked: false },
-        { id: 'speed_demon', title: 'Speed Demon', description: 'Finished a quiz in under 5 minutes with a passing score.', icon: '⚡', unlocked: false }
+        { id: 'first_step', title: 'First Step', description: 'Complete your first quiz.', icon: '🏆', unlocked: false },
+        { id: 'on_a_roll', title: 'On a Roll', description: 'Complete 3 or more quizzes.', icon: '🔥', unlocked: false },
+        { id: 'perfectionist', title: 'Perfectionist', description: 'Score 100% on a quiz.', icon: '💯', unlocked: false },
+        { id: 'speed_demon', title: 'Speed Demon', description: 'Finish under 5 min with a pass.', icon: '⚡', unlocked: false }
     ];
 
-    // Compute unlocks
     if (attempts && attempts.length >= 1) badges[0].unlocked = true;
     if (attempts && attempts.length >= 3) badges[1].unlocked = true;
     
@@ -314,18 +377,18 @@ function renderBadges(attempts) {
         });
     }
 
-    // Render HTML
+    const unlockedCount = badges.filter(b => b.unlocked).length;
+    const summaryEl = document.getElementById('badges-summary');
+    if (summaryEl) summaryEl.textContent = `${unlockedCount} / ${badges.length} unlocked`;
+
     let html = '';
     badges.forEach(b => {
-        const style = b.unlocked 
-            ? 'background: rgba(15,23,42,0.8); border: 1px solid rgba(6, 182, 212, 0.5); box-shadow: 0 0 10px rgba(6, 182, 212, 0.2);'
-            : 'background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.05); opacity: 0.5; filter: grayscale(100%);';
-        
+        const stateClass = b.unlocked ? 'unlocked' : 'locked';
         html += `
-            <div style="width: 150px; padding: 1.5rem 1rem; border-radius: 12px; text-align: center; transition: all 0.3s ease; ${style}">
-                <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">${b.icon}</div>
-                <div style="font-weight: 700; color: ${b.unlocked ? '#06b6d4' : 'var(--text-secondary)'}; font-size: 0.9rem;">${b.title}</div>
-                <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 5px;">${b.description}</div>
+            <div class="dash-badge-card ${stateClass}">
+                <div class="dash-badge-icon">${b.icon}</div>
+                <div class="dash-badge-title">${b.title}</div>
+                <div class="dash-badge-desc">${b.description}</div>
             </div>
         `;
     });
@@ -336,34 +399,35 @@ function renderBadges(attempts) {
 async function loadLeaderboard(branch) {
     const container = document.getElementById('leaderboard-container');
     
-    // Fetch top 5 students in this branch
     const { data: topStudents, error } = await supabase
         .from('profiles')
-        .select('full_name, total_xp')
+        .select('id, full_name, total_xp')
         .eq('branch', branch)
         .order('total_xp', { ascending: false })
         .limit(5);
 
     if (error || !topStudents || topStudents.length === 0) {
-        container.innerHTML = `<div style="padding: 2rem; text-align: center; color: rgba(255,255,255,0.5);">No data yet. Be the first!</div>`;
+        container.innerHTML = `<p class="dash-empty">No data yet. Be the first!</p>`;
         return;
     }
 
-    let html = '<ul style="list-style: none; padding: 0; margin: 0;">';
+    let html = '<ul class="dash-lb-list">';
     topStudents.forEach((student, index) => {
-        let badge = '';
-        if (index === 0) badge = '🥇';
-        else if (index === 1) badge = '🥈';
-        else if (index === 2) badge = '🥉';
-        else badge = `<span style="display:inline-block; width: 25px; text-align: center; color: var(--text-secondary);">${index + 1}.</span>`;
+        let rankLabel = `${index + 1}`;
+        if (index === 0) rankLabel = '🥇';
+        else if (index === 1) rankLabel = '🥈';
+        else if (index === 2) rankLabel = '🥉';
+
+        const isMe = currentSessionUserId && student.id === currentSessionUserId;
+        const mePill = isMe ? '<span class="dash-you-pill">You</span>' : '';
 
         html += `
-            <li style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.05);">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    ${badge}
-                    <span style="font-weight: 600; color: var(--text-primary);">${student.full_name || 'Anonymous'}</span>
+            <li class="dash-lb-row ${isMe ? 'is-me' : ''}">
+                <div class="dash-lb-left">
+                    <span class="dash-lb-rank">${rankLabel}</span>
+                    <span class="dash-lb-name">${student.full_name || 'Anonymous'}${mePill}</span>
                 </div>
-                <div style="color: #06b6d4; font-weight: 800;">${student.total_xp || 0} XP</div>
+                <span class="dash-xp-pill">${student.total_xp || 0} XP</span>
             </li>
         `;
     });
