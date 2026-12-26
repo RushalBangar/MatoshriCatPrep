@@ -45,12 +45,19 @@
 /* --- Global Reset & Background --- */
 html {
     scroll-behavior: smooth;
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
 }
 
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+button, a, select, input, textarea {
+    touch-action: manipulation;
 }
 
 body {
@@ -823,11 +830,17 @@ main {
 
     .site-header {
         width: 94%;
-        padding: 0.85rem 1rem;
-        border-radius: 24px;
+        padding: 0.7rem 0.85rem;
+        border-radius: 22px;
         flex-direction: column;
-        gap: 0.75rem;
-        top: 10px;
+        gap: 0.55rem;
+        top: 8px;
+        margin-top: 10px;
+    }
+
+    .site-header .logo-area img {
+        width: 34px;
+        height: 34px;
     }
 
     .site-header b {
@@ -839,7 +852,70 @@ main {
         width: 100%;
         justify-content: center;
         flex-wrap: wrap;
-        gap: 0.35rem;
+        gap: 0.3rem;
+    }
+
+    .site-header nav a {
+        padding: 0.42rem 0.78rem;
+        font-size: 0.84rem;
+        white-space: nowrap;
+    }
+
+    .site-header nav a.nav-cta {
+        padding: 0.42rem 0.9rem;
+    }
+
+    /* Prevent iOS Safari auto-zoom on form focus */
+    input.glass-input,
+    select.glass-input,
+    textarea.glass-input,
+    .auth-fields .glass-input {
+        font-size: 16px;
+    }
+
+    .notice-banner {
+        font-size: 0.78rem;
+        padding: 8px 14px;
+        border-radius: 16px;
+        line-height: 1.4;
+    }
+
+    .section-spacing {
+        margin-top: 4rem;
+        margin-bottom: 2.5rem;
+    }
+
+    .cta-section {
+        margin-top: 4rem;
+        padding: 3rem 1.35rem;
+        border-radius: 24px;
+    }
+
+    .cta-section h2 {
+        font-size: 2rem !important;
+        line-height: 1.2;
+    }
+
+    .hero-image {
+        max-width: 210px;
+    }
+
+    .hero-buttons {
+        justify-content: center;
+    }
+
+    .footer-content {
+        gap: 2rem;
+        text-align: center;
+    }
+
+    .footer-logo,
+    .footer-links a {
+        justify-content: center;
+    }
+
+    .site-footer {
+        padding: 3rem 5% calc(1.5rem + env(safe-area-inset-bottom));
     }
 
     .section-heading {
@@ -875,12 +951,40 @@ main {
     }
 
     .text-hero {
-        font-size: 2rem;
+        font-size: 2.05rem;
+        letter-spacing: -1px;
+    }
+
+    .hero-buttons {
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .hero-buttons .btn-primary {
+        width: 100%;
     }
 
     .btn-primary {
         padding: 12px 24px;
-        font-size: 1rem;
+        font-size: 0.98rem;
+    }
+
+    .custom-modal-overlay {
+        padding: 1rem;
+    }
+
+    .custom-modal-box,
+    .auth-modal-box {
+        width: 100%;
+        max-width: 100%;
+        padding: 2rem 1.25rem 1.6rem;
+        border-radius: 24px;
+        max-height: 92vh;
+        overflow-y: auto;
+    }
+
+    .auth-title {
+        font-size: 1.55rem;
     }
 }
 
@@ -1778,13 +1882,101 @@ main {
     }
 }
 
-@media (max-width: 520px) {
-    .dash-hero {
-        padding: 1.25rem;
+@media (max-width: 600px) {
+    .dash-container {
+        width: 94%;
+        margin: 1.25rem auto 2.5rem;
+        gap: 1.15rem;
     }
 
-    .dash-stats-grid,
-    .dash-badges-grid {
+    .dash-hero {
+        padding: 1.15rem;
+        border-radius: 22px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1rem;
+    }
+
+    .dash-avatar {
+        width: 48px;
+        height: 48px;
+        font-size: 1.2rem;
+    }
+
+    .dash-edit-btn {
+        width: 100%;
+        text-align: center;
+    }
+
+    .dash-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+    }
+
+    .dash-stat-card {
+        padding: 0.95rem;
+        gap: 0.7rem;
+        border-radius: 18px;
+    }
+
+    .dash-stat-icon {
+        width: 36px;
+        height: 36px;
+        font-size: 1.05rem;
+        border-radius: 11px;
+    }
+
+    .dash-stat-value {
+        font-size: 1.18rem;
+    }
+
+    .dash-subjects-grid {
         grid-template-columns: 1fr;
+        gap: 0.75rem;
+    }
+
+    .dash-subject-card {
+        padding: 1rem 1.1rem;
+        border-radius: 18px;
+    }
+
+    .dash-panel {
+        padding: 1.15rem;
+        border-radius: 22px;
+    }
+
+    .ios-segmented {
+        width: 100%;
+    }
+
+    .ios-seg-btn {
+        flex: 1;
+        text-align: center;
+    }
+
+    .dash-chart-stage {
+        height: 220px;
+    }
+
+    .dash-badges-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.65rem;
+    }
+
+    .dash-badge-card {
+        padding: 0.95rem 0.7rem;
+        border-radius: 15px;
+    }
+
+    .dash-activity-row,
+    .dash-lb-row {
+        padding: 0.75rem 0.85rem;
+        gap: 0.5rem;
+    }
+
+    .dash-score-pill,
+    .dash-xp-pill {
+        font-size: 0.78rem;
+        padding: 0.26rem 0.6rem;
     }
 }
