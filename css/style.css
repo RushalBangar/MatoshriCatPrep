@@ -337,6 +337,8 @@ body[data-page="quiz"] .orb-tertiary {
     position: sticky;
     top: 14px;
     z-index: 100;
+    transform: translateZ(0);
+    will-change: transform;
 }
 
 .site-header .logo-area {
@@ -475,6 +477,8 @@ body[data-page="quiz"] .orb-tertiary {
     border-top: 1px solid rgba(255, 255, 255, 0.14);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
     margin-top: 3rem;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 260px;
 }
 
 .footer-content {
@@ -2371,6 +2375,28 @@ body[data-page="quiz"] .orb-tertiary {
 .auth-fields select.glass-input option {
     background: #0b1120;
     color: #f8fafc;
+}
+
+/* ============================================================ */
+/* 120Hz GPU paint/layout isolation for glass cards & widgets   */
+/* ============================================================ */
+.glass-card,
+.feature-box,
+.dash-panel,
+.dash-stat-card,
+.dash-subject-card,
+.about-stat-card,
+.about-step-card {
+    contain: layout style;
+}
+
+.dash-stat-card,
+.dash-subject-card,
+.feature-box,
+.about-stat-card,
+.btn-primary,
+.neon-pill-btn {
+    will-change: transform;
 }
 
 /* ============================================================ */
