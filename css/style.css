@@ -306,6 +306,8 @@ body[data-page="quiz"] .orb-tertiary {
 .badge {
     display: inline-flex;
     align-items: center;
+    align-self: flex-start;
+    width: fit-content;
     gap: 0.5rem;
     padding: 0.45rem 1.05rem;
     background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
@@ -1130,6 +1132,10 @@ body[data-page="quiz"] .orb-tertiary {
 }
 
 @media (max-width: 900px) {
+    .badge {
+        align-self: center;
+    }
+
     .grid-2-col {
         grid-template-columns: 1fr;
         gap: 3rem;
