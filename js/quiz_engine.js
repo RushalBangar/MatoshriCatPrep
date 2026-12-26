@@ -19,6 +19,19 @@ const customModalOverlay = document.getElementById('custom-modal-overlay');
 const customModalTitle = document.getElementById('custom-modal-title');
 const customModalMessage = document.getElementById('custom-modal-message');
 
+function getOptionText(option) {
+    if (option && typeof option === 'object') {
+        return option.text ?? option.option_text ?? '';
+    }
+    return option ?? '';
+}
+
+function safeHtml(value) {
+    return typeof escapeHtml === 'function'
+        ? escapeHtml(value)
+        : String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
 function showCustomModal(title, message, callback) {
     customModalTitle.textContent = title;
     customModalMessage.textContent = message;
@@ -157,6 +170,8 @@ async function startQuiz() {
     try {
         const allQuestions = await fetchQuestions(subject);
         questions = shuffle([...allQuestions]).slice(0, 20);
+        currentQuestion = 0;
+        score = 0;
 
         const questionCount = questions.length;
         document.getElementById('quiz-subtitle').textContent =
@@ -170,6 +185,8 @@ async function startQuiz() {
         document.body.classList.add('quiz-active');
         quizInProgress = true;
         timeRemaining = 1800;
+        timerDisplay.textContent = '30:00';
+        timerDisplay.classList.remove('warning');
         startTimer();
         loadQuestion();
 
@@ -191,13 +208,13 @@ function loadQuestion() {
     // Hide the next button on new question load
     nextBtn.style.display = "none";
 
-    // Map options to <li> tags, passing the index to checkAnswer
+    // Map options to <li> tags (supports both string and {text} object formats)
     let optionsHTML = questionData.options.map((option, index) => {
-        return `<li role="button" tabindex="0" onclick="checkAnswer(this, ${index})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();checkAnswer(this, ${index});}">${option}</li>`
+        return `<li role="button" tabindex="0" onclick="checkAnswer(this, ${index})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();checkAnswer(this, ${index});}">${safeHtml(getOptionText(option))}</li>`
     }).join('');
 
     questionContainer.innerHTML = `
-        <div class="question">${currentQuestion + 1}. ${questionData.question}</div>
+        <div class="question">${currentQuestion + 1}. ${safeHtml(questionData.question)}</div>
         <ul class="options" id="options-list">
             ${optionsHTML}
         </ul>
@@ -284,41 +301,38 @@ async function showScore() {
         document.exitFullscreen().catch(err => console.log(err));
     }
 
-    // Save to Database
+    // Save attempt & award XP (uses atomic RPC when installed, falls back cleanly)
     try {
         const { data: { session } } = await supabase.auth.getSession();
         if (session) {
             const timeTaken = 1800 - timeRemaining;
-            
-            // Insert attempt
-            await supabase.from('attempts').insert({
-                user_id: session.user.id,
-                subject: subject,
-                score: score,
-                total_questions: questions.length || 20,
-                time_taken_seconds: timeTaken
+            const totalQ = questions.length || 20;
+
+            const { error: rpcErr } = await supabase.rpc('award_quiz_xp', {
+                p_subject: subject,
+                p_score: score,
+                p_total: totalQ,
+                p_time_seconds: timeTaken
             });
 
-            // Calculate and add Advanced XP
-            let xpEarned = score * 10;
-            const totalQ = questions.length || 20;
-            
-            // Perfection Bonus
-            if (score === totalQ && totalQ > 0) {
-                xpEarned += 100;
-            } else if (score >= totalQ * 0.8) {
-                xpEarned += 50;
-            }
+            if (rpcErr) {
+                await supabase.from('attempts').insert({
+                    user_id: session.user.id,
+                    subject: subject,
+                    score: score,
+                    total_questions: totalQ,
+                    time_taken_seconds: timeTaken
+                });
 
-            // Speed Bonus (< 5 mins and passed)
-            if (timeTaken < 300 && score >= totalQ * 0.4) {
-                xpEarned += 25;
-            }
-            
-            // Get current profile XP
-            const { data: profile } = await supabase.from('profiles').select('total_xp').eq('id', session.user.id).single();
-            if (profile) {
-                await supabase.from('profiles').update({ total_xp: profile.total_xp + xpEarned }).eq('id', session.user.id);
+                let xpEarned = score * 10;
+                if (score === totalQ && totalQ > 0) xpEarned += 100;
+                else if (score >= totalQ * 0.8) xpEarned += 50;
+                if (timeTaken < 300 && score >= totalQ * 0.4) xpEarned += 25;
+
+                const { data: profile } = await supabase.from('profiles').select('total_xp').eq('id', session.user.id).single();
+                if (profile) {
+                    await supabase.from('profiles').update({ total_xp: (profile.total_xp || 0) + xpEarned }).eq('id', session.user.id);
+                }
             }
         }
     } catch (err) {
@@ -390,8 +404,8 @@ function buildReviewSection() {
         const statusClass = isCorrect ? "correct" : "incorrect";
 
         // Construct safe strings for rendering
-        const userOptionText = q.userChoice !== undefined ? q.options[q.userChoice] : "Did not answer";
-        const correctOptionText = q.correctChoice !== undefined ? q.options[q.correctChoice] : "Unknown API State";
+        const userOptionText = q.userChoice !== undefined ? safeHtml(getOptionText(q.options[q.userChoice])) : "Did not answer";
+        const correctOptionText = q.correctChoice !== undefined ? safeHtml(getOptionText(q.options[q.correctChoice])) : "Unknown API State";
 
         let answerHTML = `<div class="review-answer your-answer"><span>Your Answer:</span> ${userOptionText}</div>`;
         if (!isCorrect) {
@@ -400,7 +414,7 @@ function buildReviewSection() {
 
         reviewHTML += `
             <div class="review-item ${statusClass}">
-                <div class="review-question">${index + 1}. ${q.question}</div>
+                <div class="review-question">${index + 1}. ${safeHtml(q.question)}</div>
                 ${answerHTML}
             </div>
         `;

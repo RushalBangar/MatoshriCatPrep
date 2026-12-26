@@ -31,73 +31,63 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    // Wait slightly to ensure auth state is loaded from auth.js if they load concurrently
-    setTimeout(async () => {
-        const { data: { session } } = await supabase.auth.getSession();
-        
-        if (!session) {
-            // Not logged in, redirect to login page
-            window.location.href = '/login';
-            return;
-        }
+    // Load session immediately without fragile timeout
+    const { data: { session } } = await supabase.auth.getSession();
+    
+    if (!session) {
+        window.location.href = '/login';
+        return;
+    }
 
-        const user = session.user;
-        currentSessionUserId = user.id;
-        const displayName = user.user_metadata.full_name || user.email.split('@')[0] || 'Student';
-        document.getElementById('dash-name').textContent = displayName;
-        const avatarEl = document.getElementById('dash-avatar');
-        if (avatarEl) avatarEl.textContent = displayName.trim().charAt(0).toUpperCase();
+    const user = session.user;
+    currentSessionUserId = user.id;
+    const displayName = user.user_metadata.full_name || user.email.split('@')[0] || 'Student';
+    document.getElementById('dash-name').textContent = displayName;
+    const avatarEl = document.getElementById('dash-avatar');
+    if (avatarEl) avatarEl.textContent = displayName.trim().charAt(0).toUpperCase();
 
-        // Fetch Profile
-        const { data: profile, error } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', user.id)
-            .single();
+    // Fetch Profile
+    const { data: profile, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .single();
 
-        if (error) {
-            // PGRST116 means 0 rows returned (profile doesn't exist yet)
-            if (error.code === 'PGRST116') {
-                // Auto-create the missing profile
-                await supabase.from('profiles').insert({
-                    id: user.id,
-                    full_name: displayName,
-                    email: user.email,
-                    role: 'student'
-                });
-                // Open modal since it's a new profile
-                openProfileSetupModal(true);
-                return;
-            }
-            console.error("Error fetching profile:", error);
-            return;
-        }
-
-        loadedProfile = profile;
-        if (profile.full_name) {
-            document.getElementById('dash-name').textContent = profile.full_name;
-            if (avatarEl) avatarEl.textContent = profile.full_name.trim().charAt(0).toUpperCase();
-        }
-
-        if (!profile.branch || !profile.semester) {
-            // Force setup
+    if (error) {
+        // PGRST116 means 0 rows returned (profile doesn't exist yet)
+        if (error.code === 'PGRST116') {
+            await supabase.from('profiles').insert({
+                id: user.id,
+                full_name: displayName,
+                email: user.email,
+                role: 'student'
+            });
             openProfileSetupModal(true);
-        } else {
-            // Display Profile Info as frosted chips
-            document.getElementById('dash-info').innerHTML = `
-                <span class="dash-chip">${profile.branch}</span>
-                <span class="dash-chip">Semester ${profile.semester}</span>
-            `;
-            document.getElementById('dash-xp').textContent = `${profile.total_xp || 0} XP`;
-            
-            // Fetch relevant subjects
-            loadSubjects(profile.branch, profile.semester);
-            
-            // Load Analytics & Leaderboard
-            loadAnalytics(user.id);
-            loadLeaderboard(profile.branch);
+            return;
         }
-    }, 500);
+        console.error("Error fetching profile:", error);
+        return;
+    }
+
+    loadedProfile = profile;
+    if (profile.full_name) {
+        document.getElementById('dash-name').textContent = profile.full_name;
+        if (avatarEl) avatarEl.textContent = profile.full_name.trim().charAt(0).toUpperCase();
+    }
+
+    if (!profile.branch || !profile.semester) {
+        openProfileSetupModal(true);
+    } else {
+        document.getElementById('dash-info').innerHTML = `
+            <span class="dash-chip">${escapeHtml(profile.branch)}</span>
+            <span class="dash-chip">Semester ${escapeHtml(profile.semester)}</span>
+        `;
+        document.getElementById('dash-xp').textContent = `${profile.total_xp || 0} XP`;
+        
+        loadSubjects(profile.branch, profile.semester);
+        loadAnalytics(user.id);
+        loadLeaderboard(profile.branch);
+    }
 });
 
 function openProfileSetupModal(isForced = false) {
@@ -182,11 +172,11 @@ async function loadSubjects(branch, semester) {
     subjects.forEach((sub, i) => {
         const icon = icons[i % icons.length];
         html += `
-            <a class="dash-subject-card" href="/quiz.html?subject=${sub.name}">
+            <a class="dash-subject-card" href="/quiz.html?subject=${encodeURIComponent(sub.name)}">
                 <div class="dash-subject-icon">${icon}</div>
                 <div class="dash-subject-info">
-                    <div class="dash-subject-name">${sub.display_name}</div>
-                    <div class="dash-subject-meta">${sub.name.toUpperCase()} • Start quiz</div>
+                    <div class="dash-subject-name">${escapeHtml(sub.display_name)}</div>
+                    <div class="dash-subject-meta">${escapeHtml(sub.name.toUpperCase())} • Start quiz</div>
                 </div>
                 <span class="dash-subject-arrow">→</span>
             </a>
@@ -225,8 +215,11 @@ async function loadAnalytics(userId) {
     if (attemptsEl) attemptsEl.textContent = attempts.length;
     if (accuracyEl) accuracyEl.textContent = `${avgAccuracy}%`;
 
-    // Draw Score Trend Line Chart
-    const ctx = document.getElementById('progressChart').getContext('2d');
+    // Draw Score Trend Line Chart (destroy previous instance if re-rendered)
+    const trendCanvas = document.getElementById('progressChart');
+    const existingTrend = Chart.getChart(trendCanvas);
+    if (existingTrend) existingTrend.destroy();
+    const ctx = trendCanvas.getContext('2d');
     const labels = attempts.map((a, i) => `#${i + 1} ${a.subject.toUpperCase()}`);
     const scores = attempts.map(a => Math.round((a.score / a.total_questions) * 100));
 
@@ -295,7 +288,10 @@ function renderRadarChart(attempts) {
         data.push(0);
     }
 
-    const ctx = document.getElementById('radarChart').getContext('2d');
+    const radarCanvas = document.getElementById('radarChart');
+    const existingRadar = Chart.getChart(radarCanvas);
+    if (existingRadar) existingRadar.destroy();
+    const ctx = radarCanvas.getContext('2d');
     new Chart(ctx, {
         type: 'radar',
         data: {
@@ -345,8 +341,8 @@ function renderRecentActivity(attempts) {
         html += `
             <div class="dash-activity-row">
                 <div>
-                    <div class="dash-activity-title">${a.subject.toUpperCase()} Quiz</div>
-                    <div class="dash-activity-meta">⏱ ${mins}m ${secs}s · ${date}</div>
+                    <div class="dash-activity-title">${escapeHtml(a.subject.toUpperCase())} Quiz</div>
+                    <div class="dash-activity-meta">⏱ ${mins}m ${secs}s · ${escapeHtml(date)}</div>
                 </div>
                 <div class="dash-score-pill ${passClass}">${a.score}/${a.total_questions} (${percentage.toFixed(0)}%)</div>
             </div>
@@ -399,12 +395,23 @@ function renderBadges(attempts) {
 async function loadLeaderboard(branch) {
     const container = document.getElementById('leaderboard-container');
     
-    const { data: topStudents, error } = await supabase
-        .from('profiles')
-        .select('id, full_name, total_xp')
-        .eq('branch', branch)
-        .order('total_xp', { ascending: false })
-        .limit(5);
+    // Prefer SECURITY DEFINER RPC (works safely under strict RLS); fallback to profiles query
+    let topStudents = null;
+    let error = null;
+
+    const rpcRes = await supabase.rpc('get_branch_leaderboard', { p_branch: branch });
+    if (!rpcRes.error && Array.isArray(rpcRes.data)) {
+        topStudents = rpcRes.data;
+    } else {
+        const res = await supabase
+            .from('profiles')
+            .select('id, full_name, total_xp')
+            .eq('branch', branch)
+            .order('total_xp', { ascending: false })
+            .limit(5);
+        topStudents = res.data;
+        error = res.error;
+    }
 
     if (error || !topStudents || topStudents.length === 0) {
         container.innerHTML = `<p class="dash-empty">No data yet. Be the first!</p>`;
@@ -425,7 +432,7 @@ async function loadLeaderboard(branch) {
             <li class="dash-lb-row ${isMe ? 'is-me' : ''}">
                 <div class="dash-lb-left">
                     <span class="dash-lb-rank">${rankLabel}</span>
-                    <span class="dash-lb-name">${student.full_name || 'Anonymous'}${mePill}</span>
+                    <span class="dash-lb-name">${escapeHtml(student.full_name || 'Anonymous')}${mePill}</span>
                 </div>
                 <span class="dash-xp-pill">${student.total_xp || 0} XP</span>
             </li>

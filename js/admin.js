@@ -1,32 +1,29 @@
 document.addEventListener('DOMContentLoaded', async () => {
-    setTimeout(async () => {
-        const { data: { session } } = await supabase.auth.getSession();
-        
-        if (!session) {
-            window.location.href = '/login';
-            return;
-        }
+    const { data: { session } } = await supabase.auth.getSession();
+    
+    if (!session) {
+        window.location.href = '/login';
+        return;
+    }
 
-        const user = session.user;
+    const user = session.user;
 
-        // Check if user is faculty
-        const { data: profile, error } = await supabase
-            .from('profiles')
-            .select('role')
-            .eq('id', user.id)
-            .single();
+    // Check if user is faculty
+    const { data: profile, error } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .single();
 
-        if (error || profile.role !== 'faculty') {
-            document.getElementById('access-denied').style.display = 'flex';
-            return;
-        }
+    if (error || !profile || profile.role !== 'faculty') {
+        document.getElementById('access-denied').style.display = 'flex';
+        return;
+    }
 
-        // Is Faculty
-        document.getElementById('faculty-main').style.display = 'block';
-        loadStudentInsights();
-        loadSubjectsDropdown();
-        
-    }, 500);
+    // Is Faculty
+    document.getElementById('faculty-main').style.display = 'block';
+    loadStudentInsights();
+    loadSubjectsDropdown();
 });
 
 async function addSubject() {
@@ -62,9 +59,10 @@ async function addSubject() {
         msgEl.style.color = '#10b981'; // Green
         msgEl.textContent = 'Successfully added subject: ' + name;
         
-        // Reset form
+        // Reset form and refresh subject dropdown
         document.getElementById('admin-sub-id').value = '';
         document.getElementById('admin-sub-name').value = '';
+        loadSubjectsDropdown();
 
     } catch (err) {
         msgEl.style.display = 'block';
@@ -98,14 +96,14 @@ async function loadStudentInsights() {
             const isLagging = s.total_xp < 50; // Arbitrary threshold for demo
             
             html += `
-                <div style="background: rgba(15,23,42,0.6); padding: 1rem; border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid ${isLagging ? '#ef4444' : '#10b981'};">
+                <div style="background: rgba(15,23,42,0.6); padding: 1rem; border-radius: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid ${isLagging ? '#ef4444' : '#10b981'};">
                     <div>
-                        <div style="font-weight: 600; color: white;">${s.full_name || 'Anonymous'}</div>
-                        <div style="font-size: 0.85rem; color: var(--text-secondary);">${s.branch} | Sem ${s.semester}</div>
+                        <div style="font-weight: 600; color: white;">${escapeHtml(s.full_name || 'Anonymous')}</div>
+                        <div style="font-size: 0.85rem; color: var(--text-secondary);">${escapeHtml(s.branch || 'Unset')} | Sem ${escapeHtml(s.semester || '-')}</div>
                     </div>
                     <div style="text-align: right;">
-                        <div style="font-size: 1.2rem; font-weight: 800; color: #06b6d4;">${s.total_xp || 0} XP</div>
-                        ${isLagging ? '<span style="font-size: 0.75rem; color: #ef4444; background: rgba(239,68,68,0.1); padding: 2px 6px; border-radius: 4px;">Needs Attention</span>' : ''}
+                        <div style="font-size: 1.15rem; font-weight: 700; color: var(--accent-cyan);">${s.total_xp || 0} XP</div>
+                        ${isLagging ? '<span style="font-size: 0.72rem; color: #fda4af; background: rgba(244,63,94,0.16); padding: 2px 7px; border-radius: 999px;">Needs Attention</span>' : ''}
                     </div>
                 </div>
             `;
@@ -134,7 +132,7 @@ async function loadSubjectsDropdown() {
         
         let html = '<option value="" disabled selected>Select a Subject</option>';
         subjects.forEach(sub => {
-            html += `<option value="${sub.name}">${sub.display_name} (${sub.name})</option>`;
+            html += `<option value="${escapeHtml(sub.name)}">${escapeHtml(sub.display_name)} (${escapeHtml(sub.name)})</option>`;
         });
         dropdown.innerHTML = html;
     } catch (err) {

@@ -1,3 +1,12 @@
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 // Initialize Supabase Client
 if (typeof SUPABASE_URL === 'undefined') {
     var SUPABASE_URL = 'https://hcbcsziktqnuvbtpvtxa.supabase.co';
