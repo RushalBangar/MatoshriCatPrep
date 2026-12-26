@@ -48,7 +48,7 @@ class GalaxyAnimation {
         this.sprites = this.palette.map(c => createGlowSprite(c.r, c.g, c.b, 32));
 
         this.applyPageMood();
-        this.ensureAuroraOrb();
+        this.ensureCosmicBackdrop();
         this.setupCanvas();
         this.initStars();
         this.bindEvents();
@@ -62,12 +62,25 @@ class GalaxyAnimation {
         else document.body.dataset.page = 'home';
     }
 
-    ensureAuroraOrb() {
-        if (!document.querySelector('.orb-tertiary')) {
+    ensureCosmicBackdrop() {
+        let backdrop = document.getElementById('cosmic-bg');
+        if (!backdrop) {
+            backdrop = document.createElement('div');
+            backdrop.id = 'cosmic-bg';
+            document.body.insertBefore(backdrop, document.body.firstChild);
+        }
+        // Move existing static orbs inside #cosmic-bg so all layers stay in one safe fixed container
+        document.querySelectorAll('.bg-orb').forEach(orb => {
+            if (orb.parentElement !== backdrop) {
+                backdrop.appendChild(orb);
+            }
+        });
+        if (!backdrop.querySelector('.orb-tertiary')) {
             const orb = document.createElement('div');
             orb.className = 'bg-orb orb-tertiary';
-            document.body.insertBefore(orb, document.body.firstChild);
+            backdrop.appendChild(orb);
         }
+        this.backdrop = backdrop;
     }
 
     setupCanvas() {
@@ -77,20 +90,18 @@ class GalaxyAnimation {
 
         this.canvas.width = Math.floor(this.width * this.dpr);
         this.canvas.height = Math.floor(this.height * this.dpr);
-        this.canvas.style.position = 'fixed';
-        this.canvas.style.top = '0';
-        this.canvas.style.left = '0';
-        this.canvas.style.width = '100vw';
-        this.canvas.style.height = '100vh';
-        this.canvas.style.zIndex = '-2';
+        this.canvas.style.position = 'absolute';
+        this.canvas.style.inset = '0';
+        this.canvas.style.width = '100%';
+        this.canvas.style.height = '100%';
+        this.canvas.style.zIndex = '1';
         this.canvas.style.pointerEvents = 'none';
         this.canvas.style.background = 'transparent';
-        this.canvas.style.transform = 'translateZ(0)';
 
         this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
-        if (!document.body.contains(this.canvas)) {
-            document.body.insertBefore(this.canvas, document.body.firstChild);
+        if (this.backdrop && !this.backdrop.contains(this.canvas)) {
+            this.backdrop.appendChild(this.canvas);
         }
     }
 
@@ -386,7 +397,9 @@ class GalaxyAnimation {
 class CursorTrail {
     constructor() {
         this.reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (this.reducedMotion) return;
+        // Skip comet ribbon on touch-only mobile devices (prevents laser lines while scrolling)
+        this.isFinePointer = !window.matchMedia || window.matchMedia('(pointer: fine)').matches;
+        if (this.reducedMotion || !this.isFinePointer) return;
 
         this.canvas = document.createElement('canvas');
         this.ctx = this.canvas.getContext('2d', { alpha: true });
@@ -420,19 +433,18 @@ class CursorTrail {
 
         this.canvas.width = Math.floor(this.width * this.dpr);
         this.canvas.height = Math.floor(this.height * this.dpr);
-        this.canvas.style.position = 'fixed';
-        this.canvas.style.top = '0';
-        this.canvas.style.left = '0';
-        this.canvas.style.width = '100vw';
-        this.canvas.style.height = '100vh';
+        this.canvas.style.position = 'absolute';
+        this.canvas.style.inset = '0';
+        this.canvas.style.width = '100%';
+        this.canvas.style.height = '100%';
         this.canvas.style.pointerEvents = 'none';
-        this.canvas.style.zIndex = '-1';
-        this.canvas.style.transform = 'translateZ(0)';
+        this.canvas.style.zIndex = '2';
 
         this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
-        if (!document.body.contains(this.canvas)) {
-            document.body.appendChild(this.canvas);
+        const backdrop = document.getElementById('cosmic-bg') || document.body;
+        if (!backdrop.contains(this.canvas)) {
+            backdrop.appendChild(this.canvas);
         }
     }
 

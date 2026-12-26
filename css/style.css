@@ -45,7 +45,6 @@
 /* --- Global Reset & Background --- */
 html {
     scroll-behavior: smooth;
-    overflow-x: hidden;
     -webkit-text-size-adjust: 100%;
     background-color: #04030f;
 }
@@ -66,26 +65,35 @@ body {
     background-color: #04030f;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-
-    /* Deep Cosmic Galaxy Background (kept & refined for glass refraction) */
-    background-image:
-        radial-gradient(ellipse 60% 50% at 50% 42%, rgba(255, 160, 48, 0.28) 0%, rgba(244, 63, 94, 0.14) 28%, transparent 62%),
-        radial-gradient(ellipse 50% 45% at 22% 28%, rgba(236, 72, 153, 0.22) 0%, transparent 55%),
-        radial-gradient(ellipse 55% 50% at 78% 66%, rgba(139, 92, 246, 0.26) 0%, transparent 58%),
-        radial-gradient(ellipse 50% 45% at 80% 18%, rgba(56, 189, 248, 0.20) 0%, transparent 55%),
-        radial-gradient(ellipse 55% 50% at 20% 80%, rgba(59, 130, 246, 0.20) 0%, transparent 55%);
-
-    background-attachment: fixed;
     color: var(--text-primary);
     min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
-    overflow-x: hidden;
+    overflow-x: clip;
     position: relative;
 }
 
+/* Dedicated fixed cosmic backdrop (z-index: 0 — NEVER negative z-index,
+   so Android Chrome & iOS Safari never drop it to black during scrolling) */
+#cosmic-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    background-color: #04030f;
+    background-image:
+        radial-gradient(ellipse 62% 52% at 50% 42%, rgba(255, 160, 48, 0.28) 0%, rgba(244, 63, 94, 0.14) 28%, transparent 62%),
+        radial-gradient(ellipse 52% 46% at 22% 28%, rgba(236, 72, 153, 0.22) 0%, transparent 55%),
+        radial-gradient(ellipse 56% 52% at 78% 66%, rgba(139, 92, 246, 0.26) 0%, transparent 58%),
+        radial-gradient(ellipse 52% 46% at 80% 18%, rgba(56, 189, 248, 0.20) 0%, transparent 55%),
+        radial-gradient(ellipse 56% 52% at 20% 80%, rgba(59, 130, 246, 0.20) 0%, transparent 55%);
+    transform: translateZ(0);
+}
+
 /* Contextual page nebula moods */
-body[data-page="dashboard"] {
+body[data-page="dashboard"] #cosmic-bg {
     background-image:
         radial-gradient(ellipse 60% 50% at 50% 35%, rgba(56, 189, 248, 0.22) 0%, rgba(99, 102, 241, 0.14) 32%, transparent 65%),
         radial-gradient(ellipse 50% 45% at 18% 28%, rgba(45, 212, 191, 0.18) 0%, transparent 56%),
@@ -93,7 +101,7 @@ body[data-page="dashboard"] {
         radial-gradient(ellipse 48% 44% at 80% 18%, rgba(59, 130, 246, 0.18) 0%, transparent 55%);
 }
 
-body[data-page="quiz"] {
+body[data-page="quiz"] #cosmic-bg {
     background-image:
         radial-gradient(ellipse 55% 48% at 50% 38%, rgba(56, 189, 248, 0.16) 0%, rgba(79, 70, 229, 0.11) 36%, transparent 66%),
         radial-gradient(ellipse 45% 40% at 22% 72%, rgba(139, 92, 246, 0.16) 0%, transparent 55%),
@@ -101,25 +109,31 @@ body[data-page="quiz"] {
 }
 
 /* Subtle glass-grain / film noise overlay (prevents gradient banding) */
-body::before {
+#cosmic-bg::before {
     content: "";
-    position: fixed;
+    position: absolute;
     inset: 0;
     pointer-events: none;
-    z-index: -1;
-    opacity: 0.032;
+    opacity: 0.03;
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     background-size: 180px 180px;
 }
 
 /* Soft edge vignette to frame the galactic center */
-body::after {
+#cosmic-bg::after {
     content: "";
-    position: fixed;
+    position: absolute;
     inset: 0;
     pointer-events: none;
-    z-index: -1;
-    background: radial-gradient(ellipse 85% 80% at 50% 45%, transparent 45%, rgba(2, 3, 12, 0.62) 100%);
+    background: radial-gradient(ellipse 85% 80% at 50% 45%, transparent 45%, rgba(2, 3, 12, 0.58) 100%);
+}
+
+/* Ensure all page content stays cleanly above #cosmic-bg */
+main,
+.site-footer,
+.notice-banner {
+    position: relative;
+    z-index: 1;
 }
 
 /* Sleek frosted amber notice banner */
@@ -174,11 +188,11 @@ main {
 }
 
 /* Background Glowing Aurora Nebula Orbs
-   Pure radial gradients (no GPU-heavy filter: blur) prevent mobile black-screen flashes */
+   Pure radial gradients inside #cosmic-bg (positive stacking, zero blur cost) */
 .bg-orb {
-    position: fixed;
+    position: absolute;
     border-radius: 50%;
-    z-index: -3;
+    z-index: 0;
     opacity: 0.65;
     pointer-events: none;
     will-change: transform;
@@ -1190,11 +1204,11 @@ body[data-page="quiz"] .orb-tertiary {
         opacity: 0.30;
     }
 
-    body::before {
+    #cosmic-bg::before {
         opacity: 0.025;
     }
 
-    body::after {
+    #cosmic-bg::after {
         background: radial-gradient(ellipse 95% 85% at 50% 42%, transparent 40%, rgba(2, 3, 12, 0.56) 100%);
     }
 
