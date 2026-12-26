@@ -904,10 +904,11 @@ body[data-page="quiz"] .orb-tertiary {
 }
 
 .creator-avatar {
-    width: 74px;
-    height: 74px;
-    margin: 0 auto 1.15rem;
+    width: 112px;
+    height: 112px;
+    margin: 0 auto 1.25rem;
     border-radius: 50%;
+    padding: 4px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -916,7 +917,17 @@ body[data-page="quiz"] .orb-tertiary {
     color: #fff;
     background: linear-gradient(135deg, rgba(56, 189, 248, 0.9), rgba(167, 139, 250, 0.9));
     border: 1px solid rgba(255, 255, 255, 0.38);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 12px 30px rgba(56, 189, 248, 0.3);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 14px 32px rgba(56, 189, 248, 0.28);
+    overflow: hidden;
+}
+
+.creator-avatar-img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center 18%;
+    display: block;
 }
 
 .creator-card h3 {
