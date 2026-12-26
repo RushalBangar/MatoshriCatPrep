@@ -13,13 +13,34 @@ class GalaxyAnimation {
         this.warpStars = [];
         this.shootingStars = [];
         this.nextShootTime = performance.now() + 2600 + Math.random() * 3500;
-        this.pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+        this.pointer = { x: 0, y: 0, tx: 0, ty: 0, sx: -9999, sy: -9999 };
+        this.scrollY = window.scrollY || 0;
+        this.isPaused = false;
+        this.rafId = null;
         this.reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+        this.applyPageMood();
+        this.ensureAuroraOrb();
         this.setupCanvas();
         this.initStars();
         this.bindEvents();
         this.animate(performance.now());
+    }
+
+    applyPageMood() {
+        const path = window.location.pathname.toLowerCase();
+        if (path.includes('dashboard')) document.body.dataset.page = 'dashboard';
+        else if (path.includes('quiz') || path.includes('fds') || path.includes('/os') || path.includes('iot') || path.includes('math')) document.body.dataset.page = 'quiz';
+        else if (path.includes('admin')) document.body.dataset.page = 'dashboard';
+        else document.body.dataset.page = 'home';
+    }
+
+    ensureAuroraOrb() {
+        if (!document.querySelector('.orb-tertiary')) {
+            const orb = document.createElement('div');
+            orb.className = 'bg-orb orb-tertiary';
+            document.body.insertBefore(orb, document.body.firstChild);
+        }
     }
 
     setupCanvas() {
@@ -54,7 +75,30 @@ class GalaxyAnimation {
         window.addEventListener('mousemove', (e) => {
             this.pointer.tx = (e.clientX / this.width - 0.5) * 2;
             this.pointer.ty = (e.clientY / this.height - 0.5) * 2;
+            this.pointer.sx = e.clientX;
+            this.pointer.sy = e.clientY;
         }, { passive: true });
+
+        window.addEventListener('mouseleave', () => {
+            this.pointer.sx = -9999;
+            this.pointer.sy = -9999;
+        });
+
+        window.addEventListener('scroll', () => {
+            this.scrollY = window.scrollY || 0;
+        }, { passive: true });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                this.isPaused = true;
+                if (this.rafId) cancelAnimationFrame(this.rafId);
+                this.rafId = null;
+            } else {
+                this.isPaused = false;
+                this.nextShootTime = performance.now() + 3500;
+                this.animate(performance.now());
+            }
+        });
     }
 
     getStarColor() {
@@ -71,8 +115,8 @@ class GalaxyAnimation {
 
     initStars() {
         const isMobile = this.width < 768;
-        const ambientCount = isMobile ? 95 : 170;
-        const warpCount = isMobile ? 55 : 110;
+        const ambientCount = isMobile ? 85 : 170;
+        const warpCount = isMobile ? 42 : 110;
 
         this.stars = [];
         for (let i = 0; i < ambientCount; i++) {
@@ -80,7 +124,7 @@ class GalaxyAnimation {
             this.stars.push({
                 x: Math.random() * this.width,
                 y: Math.random() * this.height,
-                size: Math.random() * 1.8 + 0.4,
+                size: (Math.random() * 1.8 + 0.4) * (isMobile ? 1.15 : 1),
                 depth: Math.random() * 0.9 + 0.15,
                 alphaBase: Math.random() * 0.55 + 0.3,
                 twinkleSpeed: Math.random() * 0.0022 + 0.0008,
@@ -126,6 +170,10 @@ class GalaxyAnimation {
         const ctx = this.ctx;
         const ox = this.pointer.x * 16;
         const oy = this.pointer.y * 12;
+        const isMobile = this.width < 768;
+        const linkDist = isMobile ? 78 : 108;
+        const cursorDist = 145;
+        const projected = [];
 
         for (let i = 0; i < this.stars.length; i++) {
             const s = this.stars[i];
@@ -141,8 +189,14 @@ class GalaxyAnimation {
             const twinkle = 0.65 + 0.35 * Math.sin(now * s.twinkleSpeed + s.twinklePhase);
             const alpha = Math.min(1, s.alphaBase * twinkle);
             const px = s.x + ox * s.depth;
-            const py = s.y + oy * s.depth;
+            // Subtle scroll-linked vertical depth parallax wrapped cleanly within viewport
+            const rawPy = s.y + oy * s.depth - this.scrollY * s.depth * 0.14;
+            const py = ((rawPy % (this.height + 20)) + (this.height + 20)) % (this.height + 20) - 10;
             const { r, g, b } = s.color;
+
+            if (s.depth > 0.45) {
+                projected.push({ x: px, y: py, a: alpha });
+            }
 
             if (s.glow) {
                 const grad = ctx.createRadialGradient(px, py, 0, px, py, s.size * 4.2);
@@ -158,6 +212,36 @@ class GalaxyAnimation {
             ctx.beginPath();
             ctx.arc(px, py, s.size, 0, Math.PI * 2);
             ctx.fill();
+        }
+
+        // Delicate interactive constellation lines between nearby stars & cursor
+        ctx.lineWidth = 0.65;
+        for (let i = 0; i < projected.length; i++) {
+            const a = projected[i];
+            for (let j = i + 1; j < projected.length; j++) {
+                const b = projected[j];
+                const d = Math.hypot(a.x - b.x, a.y - b.y);
+                if (d < linkDist) {
+                    const lineAlpha = (1 - d / linkDist) * 0.14;
+                    ctx.strokeStyle = `rgba(186, 230, 253, ${lineAlpha})`;
+                    ctx.beginPath();
+                    ctx.moveTo(a.x, a.y);
+                    ctx.lineTo(b.x, b.y);
+                    ctx.stroke();
+                }
+            }
+
+            if (this.pointer.sx > -1000) {
+                const dc = Math.hypot(a.x - this.pointer.sx, a.y - this.pointer.sy);
+                if (dc < cursorDist) {
+                    const lineAlpha = (1 - dc / cursorDist) * 0.28;
+                    ctx.strokeStyle = `rgba(125, 211, 252, ${lineAlpha})`;
+                    ctx.beginPath();
+                    ctx.moveTo(a.x, a.y);
+                    ctx.lineTo(this.pointer.sx, this.pointer.sy);
+                    ctx.stroke();
+                }
+            }
         }
     }
 
@@ -257,6 +341,7 @@ class GalaxyAnimation {
     }
 
     animate(now) {
+        if (this.isPaused) return;
         // Smooth parallax easing
         this.pointer.x += (this.pointer.tx - this.pointer.x) * 0.05;
         this.pointer.y += (this.pointer.ty - this.pointer.y) * 0.05;
@@ -266,7 +351,7 @@ class GalaxyAnimation {
         this.drawWarpStars();
         this.drawShootingStars(now);
 
-        requestAnimationFrame((t) => this.animate(t));
+        this.rafId = requestAnimationFrame((t) => this.animate(t));
     }
 }
 
@@ -284,6 +369,8 @@ class CursorTrail {
         this.sparks = [];
         this.maxPoints = 28;
         this.lastPos = null;
+        this.isPaused = false;
+        this.rafId = null;
 
         this.sparkColors = [
             'rgba(255, 255, 255,',
@@ -363,9 +450,25 @@ class CursorTrail {
                 this.addPoint(e.touches[0].clientX, e.touches[0].clientY, true);
             }
         }, { passive: true });
+
+        window.addEventListener('touchend', () => {
+            this.lastPos = null;
+        }, { passive: true });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                this.isPaused = true;
+                if (this.rafId) cancelAnimationFrame(this.rafId);
+                this.rafId = null;
+            } else {
+                this.isPaused = false;
+                this.animate();
+            }
+        });
     }
 
     animate() {
+        if (this.isPaused) return;
         const ctx = this.ctx;
         ctx.clearRect(0, 0, this.width, this.height);
         ctx.globalCompositeOperation = 'screen';
@@ -448,7 +551,7 @@ class CursorTrail {
         }
 
         ctx.globalCompositeOperation = 'source-over';
-        requestAnimationFrame(() => this.animate());
+        this.rafId = requestAnimationFrame(() => this.animate());
     }
 }
 

@@ -83,6 +83,44 @@ body {
     position: relative;
 }
 
+/* Contextual page nebula moods */
+body[data-page="dashboard"] {
+    background-image:
+        radial-gradient(ellipse 60% 50% at 50% 35%, rgba(56, 189, 248, 0.22) 0%, rgba(99, 102, 241, 0.14) 32%, transparent 65%),
+        radial-gradient(ellipse 50% 45% at 18% 28%, rgba(45, 212, 191, 0.18) 0%, transparent 56%),
+        radial-gradient(ellipse 55% 50% at 82% 70%, rgba(139, 92, 246, 0.24) 0%, transparent 60%),
+        radial-gradient(ellipse 48% 44% at 80% 18%, rgba(59, 130, 246, 0.18) 0%, transparent 55%);
+}
+
+body[data-page="quiz"] {
+    background-image:
+        radial-gradient(ellipse 55% 48% at 50% 38%, rgba(56, 189, 248, 0.16) 0%, rgba(79, 70, 229, 0.11) 36%, transparent 66%),
+        radial-gradient(ellipse 45% 40% at 22% 72%, rgba(139, 92, 246, 0.16) 0%, transparent 55%),
+        radial-gradient(ellipse 45% 40% at 80% 24%, rgba(14, 165, 233, 0.14) 0%, transparent 55%);
+}
+
+/* Subtle glass-grain / film noise overlay (prevents gradient banding) */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    opacity: 0.032;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
+}
+
+/* Soft edge vignette to frame the galactic center */
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    background: radial-gradient(ellipse 85% 80% at 50% 45%, transparent 45%, rgba(2, 3, 12, 0.62) 100%);
+}
+
 /* Sleek frosted amber notice banner */
 .notice-banner {
     width: min(94%, 1180px);
@@ -134,46 +172,88 @@ main {
     display: inline-block;
 }
 
-/* Background Glowing Orbs */
+/* Background Glowing Aurora Nebula Orbs */
 .bg-orb {
     position: fixed;
     border-radius: 50%;
-    z-index: -1;
-    opacity: 0.6;
+    z-index: -3;
+    opacity: 0.58;
+    filter: blur(75px);
     pointer-events: none;
-    will-change: transform;
-    animation: drift 20s ease-in-out infinite alternate;
+    will-change: transform, opacity;
+    animation: auroraDrift 22s ease-in-out infinite alternate;
 }
 
 .orb-primary {
-    top: -10%;
-    right: -5%;
-    width: 60vw;
-    height: 60vw;
-    max-width: 800px;
-    max-height: 800px;
-    background: radial-gradient(circle, rgba(168, 85, 247, 0.4) 0%, transparent 60%);
-    /* Purple */
+    top: -12%;
+    right: -6%;
+    width: 58vw;
+    height: 58vw;
+    max-width: 780px;
+    max-height: 780px;
+    background: radial-gradient(circle, rgba(167, 139, 250, 0.45) 0%, rgba(236, 72, 153, 0.16) 42%, transparent 72%);
 }
 
 .orb-secondary {
-    bottom: -10%;
+    bottom: -14%;
     left: -10%;
-    width: 70vw;
-    height: 70vw;
-    max-width: 900px;
-    max-height: 900px;
-    background: radial-gradient(circle, rgba(6, 182, 212, 0.3) 0%, transparent 60%);
-    /* Cyan */
+    width: 65vw;
+    height: 65vw;
+    max-width: 860px;
+    max-height: 860px;
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.36) 0%, rgba(59, 130, 246, 0.14) 44%, transparent 72%);
+    animation-duration: 26s;
+    animation-direction: alternate-reverse;
 }
 
-@keyframes drift {
-    0% {
-        transform: translate(0, 0) scale(1);
-    }
+.orb-tertiary {
+    top: 32%;
+    left: 28%;
+    width: 44vw;
+    height: 44vw;
+    max-width: 620px;
+    max-height: 620px;
+    opacity: 0.34;
+    background: radial-gradient(circle, rgba(251, 146, 60, 0.32) 0%, rgba(244, 63, 94, 0.18) 40%, transparent 72%);
+    animation: auroraBreath 18s ease-in-out infinite alternate;
+}
 
+body[data-page="dashboard"] .orb-tertiary {
+    background: radial-gradient(circle, rgba(45, 212, 191, 0.28) 0%, rgba(56, 189, 248, 0.14) 45%, transparent 72%);
+}
+
+body[data-page="quiz"] .orb-primary,
+body[data-page="quiz"] .orb-secondary,
+body[data-page="quiz"] .orb-tertiary {
+    opacity: 0.28;
+}
+
+@keyframes auroraDrift {
+    0% {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+        transform: translate3d(-36px, 28px, 0) scale(1.08);
+    }
     100% {
-        transform: translate(-30px, 30px) scale(1.1);
+        transform: translate3d(24px, -22px, 0) scale(0.96);
+    }
+}
+
+@keyframes auroraBreath {
+    0% {
+        transform: translate3d(-20px, -10px, 0) scale(0.92);
+        opacity: 0.24;
+    }
+    100% {
+        transform: translate3d(28px, 22px, 0) scale(1.12);
+        opacity: 0.42;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bg-orb {
+        animation: none;
     }
 }
 
@@ -875,6 +955,46 @@ main {
 }
 
 @media (max-width: 768px) {
+    /* Mobile Safari handles fixed-size viewport layers more smoothly without fixed attachment */
+    body {
+        background-attachment: scroll;
+    }
+
+    .bg-orb {
+        filter: blur(52px);
+        opacity: 0.48;
+    }
+
+    .orb-primary {
+        width: 90vw;
+        height: 90vw;
+        top: -10%;
+        right: -25%;
+    }
+
+    .orb-secondary {
+        width: 100vw;
+        height: 100vw;
+        bottom: -15%;
+        left: -30%;
+    }
+
+    .orb-tertiary {
+        width: 85vw;
+        height: 85vw;
+        top: 28%;
+        left: 10%;
+        opacity: 0.30;
+    }
+
+    body::before {
+        opacity: 0.025;
+    }
+
+    body::after {
+        background: radial-gradient(ellipse 95% 85% at 50% 42%, transparent 40%, rgba(2, 3, 12, 0.56) 100%);
+    }
+
     .page-container {
         width: 92%;
         margin: 2rem auto;
