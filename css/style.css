@@ -47,6 +47,7 @@ html {
     scroll-behavior: smooth;
     overflow-x: hidden;
     -webkit-text-size-adjust: 100%;
+    background-color: #04030f;
 }
 
 * {
@@ -172,49 +173,49 @@ main {
     display: inline-block;
 }
 
-/* Background Glowing Aurora Nebula Orbs */
+/* Background Glowing Aurora Nebula Orbs
+   Pure radial gradients (no GPU-heavy filter: blur) prevent mobile black-screen flashes */
 .bg-orb {
     position: fixed;
     border-radius: 50%;
     z-index: -3;
-    opacity: 0.58;
-    filter: blur(75px);
+    opacity: 0.65;
     pointer-events: none;
-    will-change: transform, opacity;
+    will-change: transform;
     animation: auroraDrift 22s ease-in-out infinite alternate;
 }
 
 .orb-primary {
     top: -12%;
     right: -6%;
-    width: 58vw;
-    height: 58vw;
-    max-width: 780px;
-    max-height: 780px;
-    background: radial-gradient(circle, rgba(167, 139, 250, 0.45) 0%, rgba(236, 72, 153, 0.16) 42%, transparent 72%);
+    width: 65vw;
+    height: 65vw;
+    max-width: 860px;
+    max-height: 860px;
+    background: radial-gradient(circle, rgba(167, 139, 250, 0.42) 0%, rgba(236, 72, 153, 0.16) 36%, transparent 70%);
 }
 
 .orb-secondary {
     bottom: -14%;
     left: -10%;
-    width: 65vw;
-    height: 65vw;
-    max-width: 860px;
-    max-height: 860px;
-    background: radial-gradient(circle, rgba(56, 189, 248, 0.36) 0%, rgba(59, 130, 246, 0.14) 44%, transparent 72%);
+    width: 72vw;
+    height: 72vw;
+    max-width: 940px;
+    max-height: 940px;
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.34) 0%, rgba(59, 130, 246, 0.14) 38%, transparent 70%);
     animation-duration: 26s;
     animation-direction: alternate-reverse;
 }
 
 .orb-tertiary {
-    top: 32%;
-    left: 28%;
-    width: 44vw;
-    height: 44vw;
-    max-width: 620px;
-    max-height: 620px;
-    opacity: 0.34;
-    background: radial-gradient(circle, rgba(251, 146, 60, 0.32) 0%, rgba(244, 63, 94, 0.18) 40%, transparent 72%);
+    top: 30%;
+    left: 26%;
+    width: 52vw;
+    height: 52vw;
+    max-width: 700px;
+    max-height: 700px;
+    opacity: 0.42;
+    background: radial-gradient(circle, rgba(251, 146, 60, 0.28) 0%, rgba(244, 63, 94, 0.15) 36%, transparent 70%);
     animation: auroraBreath 18s ease-in-out infinite alternate;
 }
 
@@ -1163,8 +1164,8 @@ body[data-page="quiz"] .orb-tertiary {
     }
 
     .bg-orb {
-        filter: blur(52px);
-        opacity: 0.48;
+        opacity: 0.55;
+        will-change: auto;
     }
 
     .orb-primary {

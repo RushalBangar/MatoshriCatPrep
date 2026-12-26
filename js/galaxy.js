@@ -21,7 +21,7 @@ function createGlowSprite(r, g, b, size = 32) {
 class GalaxyAnimation {
     constructor() {
         this.canvas = document.createElement('canvas');
-        this.ctx = this.canvas.getContext('2d', { alpha: true, desynchronized: true });
+        this.ctx = this.canvas.getContext('2d', { alpha: true });
         this.dpr = Math.min(window.devicePixelRatio || 1, 2);
         this.width = window.innerWidth;
         this.height = window.innerHeight;
@@ -389,7 +389,7 @@ class CursorTrail {
         if (this.reducedMotion) return;
 
         this.canvas = document.createElement('canvas');
-        this.ctx = this.canvas.getContext('2d', { alpha: true, desynchronized: true });
+        this.ctx = this.canvas.getContext('2d', { alpha: true });
         this.dpr = Math.min(window.devicePixelRatio || 1, 2);
         this.width = window.innerWidth;
         this.height = window.innerHeight;
