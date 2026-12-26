@@ -24,6 +24,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('faculty-main').style.display = 'block';
     loadStudentInsights();
     loadSubjectsDropdown();
+    initBulkDropzone();
 });
 
 async function addSubject() {
@@ -204,22 +205,64 @@ function switchQuestionMode(mode) {
     const singleBtn = document.getElementById('tab-q-single');
     const bulkPanel = document.getElementById('q-mode-bulk');
     const singlePanel = document.getElementById('q-mode-single');
+    const templatesRow = document.getElementById('bulk-templates-row');
     const isBulk = mode === 'bulk';
     if (bulkBtn) bulkBtn.classList.toggle('active', isBulk);
     if (singleBtn) singleBtn.classList.toggle('active', !isBulk);
     if (bulkPanel) bulkPanel.style.display = isBulk ? 'block' : 'none';
     if (singlePanel) singlePanel.style.display = isBulk ? 'none' : 'block';
+    if (templatesRow) templatesRow.style.display = isBulk ? 'flex' : 'none';
 }
 
-function handleBulkFileSelect(event) {
-    const file = event.target.files && event.target.files[0];
-    if (!file) return;
+function initBulkDropzone() {
+    const dropzone = document.getElementById('bulk-dropzone');
+    if (!dropzone) return;
+
+    ['dragenter', 'dragover'].forEach(evt => {
+        dropzone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            dropzone.classList.add('is-dragover');
+        });
+    });
+
+    ['dragleave', 'drop'].forEach(evt => {
+        dropzone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('is-dragover');
+        });
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!file) return;
+        loadBulkFile(file);
+    });
+}
+
+function loadBulkFile(file) {
+    const pill = document.getElementById('bulk-file-pill');
+    if (pill) pill.textContent = file.name;
     const reader = new FileReader();
     reader.onload = () => {
         document.getElementById('admin-bulk-text').value = String(reader.result || '');
         previewBulkQuestions();
     };
     reader.readAsText(file);
+}
+
+function handleBulkFileSelect(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    loadBulkFile(file);
+}
+
+function clearBulkImporter() {
+    document.getElementById('admin-bulk-text').value = '';
+    document.getElementById('admin-bulk-file').value = '';
+    document.getElementById('admin-bulk-preview').style.display = 'none';
+    document.getElementById('admin-bulk-msg').style.display = 'none';
+    const pill = document.getElementById('bulk-file-pill');
+    if (pill) pill.textContent = 'Browse file';
 }
 
 function normalizeAnswerIndex(val) {
@@ -344,7 +387,7 @@ function parseBulkQuestions(rawText) {
 function showBulkMsg(text, isSuccess = false) {
     const msgEl = document.getElementById('admin-bulk-msg');
     msgEl.style.display = 'block';
-    msgEl.style.color = isSuccess ? '#34d399' : '#fb7185';
+    msgEl.className = `bulk-status-banner ${isSuccess ? 'success' : 'error'}`;
     msgEl.textContent = text;
 }
 
@@ -423,9 +466,8 @@ async function uploadBulkQuestions() {
 
         const extra = errors.length ? ` (${errors.length} invalid item(s) skipped.)` : '';
         showBulkMsg(`Uploaded ${rows.length} question(s) to ${subject.toUpperCase()} successfully!${extra}`, true);
-        document.getElementById('admin-bulk-text').value = '';
-        document.getElementById('admin-bulk-file').value = '';
-        document.getElementById('admin-bulk-preview').style.display = 'none';
+        clearBulkImporter();
+        showBulkMsg(`Uploaded ${rows.length} question(s) to ${subject.toUpperCase()} successfully!${extra}`, true);
     } catch (err) {
         showBulkMsg('Upload failed: ' + err.message, false);
     } finally {

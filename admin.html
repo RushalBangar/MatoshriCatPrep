@@ -128,53 +128,55 @@
                 </div>
             </div>
 
-            <div class="glass-card" style="padding: 2rem;">
-                <!-- Shared Subject Selector -->
-                <div style="margin-bottom: 1.5rem; max-width: 420px;">
-                    <label for="admin-q-subject" style="color: var(--text-primary); font-weight: 600;">Select Target Subject</label>
-                    <select id="admin-q-subject" class="glass-input" style="width: 100%; padding: 12px; margin-top: 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2); background: rgba(15,23,42,0.9); color: white;">
-                        <option value="" disabled selected>Loading subjects...</option>
-                    </select>
+            <div class="glass-card admin-static-card" style="padding: 1.75rem;">
+                <!-- Top Toolbar: Subject Selector + Templates -->
+                <div class="bulk-toolbar">
+                    <div class="bulk-subject-group">
+                        <label for="admin-q-subject" class="bulk-label">Target Subject</label>
+                        <select id="admin-q-subject" class="glass-input" style="border-radius: 12px; background: rgba(2,6,23,0.62); color: white; color-scheme: dark;">
+                            <option value="" disabled selected>Loading subjects...</option>
+                        </select>
+                    </div>
+                    <div class="bulk-templates" id="bulk-templates-row">
+                        <span class="bulk-templates-label">Templates:</span>
+                        <button type="button" class="bulk-chip-btn" onclick="downloadSampleTemplate('json')">↓ JSON</button>
+                        <button type="button" class="bulk-chip-btn" onclick="downloadSampleTemplate('csv')">↓ CSV</button>
+                    </div>
                 </div>
 
                 <!-- BULK IMPORT MODE (Default) -->
                 <div id="q-mode-bulk">
-                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
-                        <p style="color: var(--text-secondary); font-size: 0.92rem; margin: 0;">
-                            Upload a <strong>.json</strong>, <strong>.csv</strong>, or <strong>.txt</strong> file—or paste all questions below at once.
-                        </p>
-                        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                            <button type="button" class="dash-edit-btn" style="padding: 0.45rem 0.9rem; font-size: 0.82rem;" onclick="downloadSampleTemplate('json')">Sample JSON</button>
-                            <button type="button" class="dash-edit-btn" style="padding: 0.45rem 0.9rem; font-size: 0.82rem;" onclick="downloadSampleTemplate('csv')">Sample CSV</button>
+                    <!-- Drag & Drop File Uploader -->
+                    <label class="bulk-dropzone" id="bulk-dropzone" for="admin-bulk-file">
+                        <input type="file" id="admin-bulk-file" accept=".json,.csv,.txt" onchange="handleBulkFileSelect(event)">
+                        <div class="bulk-drop-left">
+                            <div class="bulk-drop-icon">↑</div>
+                            <div>
+                                <div class="bulk-drop-title">Drop your question file here</div>
+                                <div class="bulk-drop-sub">Supports .json, .csv, or .txt — or paste below</div>
+                            </div>
                         </div>
-                    </div>
+                        <span class="bulk-file-pill" id="bulk-file-pill">Browse file</span>
+                    </label>
 
-                    <div style="margin-bottom: 1rem;">
-                        <input type="file" id="admin-bulk-file" accept=".json,.csv,.txt" class="glass-input" style="padding: 10px 14px; cursor: pointer;" onchange="handleBulkFileSelect(event)">
-                    </div>
-
-                    <textarea id="admin-bulk-text" class="glass-input" style="width: 100%; min-height: 240px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.86rem; line-height: 1.5;" placeholder="Paste JSON, CSV, or plain text MCQs:
+                    <textarea id="admin-bulk-text" class="bulk-textarea" placeholder="Paste JSON array, CSV rows, or plain text MCQs:
 
 Q: What is a stack?
 A) FIFO
 B) LIFO
 C) Tree
 D) Graph
-Answer: B
+Answer: B"></textarea>
 
-Q: Time complexity of binary search?
-A) O(n)
-B) O(n^2)
-C) O(log n)
-D) O(1)
-Answer: C"></textarea>
-
-                    <div style="display: flex; gap: 0.85rem; flex-wrap: wrap; margin-top: 1.15rem; align-items: center;">
-                        <button type="button" class="dash-edit-btn" style="padding: 0.8rem 1.5rem; font-size: 0.95rem;" onclick="previewBulkQuestions()">Preview Questions</button>
-                        <button type="button" class="neon-pill-btn" id="bulk-upload-btn" style="margin: 0; padding: 0.8rem 2rem; font-size: 0.98rem;" onclick="uploadBulkQuestions()">Upload All Questions</button>
+                    <div class="bulk-actions-bar">
+                        <div class="bulk-actions-left">
+                            <button type="button" class="dash-edit-btn" style="padding: 0.72rem 1.4rem; font-size: 0.92rem;" onclick="previewBulkQuestions()">Preview Questions</button>
+                            <button type="button" class="neon-pill-btn" id="bulk-upload-btn" style="margin: 0; padding: 0.72rem 1.9rem; font-size: 0.94rem;" onclick="uploadBulkQuestions()">Upload All Questions</button>
+                        </div>
+                        <button type="button" class="bulk-chip-btn" onclick="clearBulkImporter()">Clear</button>
                     </div>
 
-                    <p id="admin-bulk-msg" style="margin-top: 1rem; font-size: 0.92rem; display: none;"></p>
+                    <div id="admin-bulk-msg" class="bulk-status-banner"></div>
 
                     <div id="admin-bulk-preview" style="display: none; margin-top: 1.25rem; max-height: 360px; overflow-y: auto; padding-right: 6px;"></div>
                 </div>
