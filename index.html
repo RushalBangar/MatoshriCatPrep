@@ -49,10 +49,10 @@
             <b>Matoshri College of Engineering And Research Center</b>
         </a>
         <nav id="main-nav">
+            <a href='/' class='active'>Home</a>
             <a href='/about'>About</a>
-            <a href="#" id="nav-login-btn" onclick="openAuthModal('login')">Login</a>
-            <a href='/dashboard' id="nav-dashboard-btn" style="display: none;">Dashboard</a>
-            <a href="#" id="nav-logout-btn" style="display: none;" onclick="handleLogout()">Logout</a>
+            <a href="#" onclick="event.preventDefault(); openAuthModal('login')">Login</a>
+            <a href="#" class='nav-cta' onclick="event.preventDefault(); openAuthModal('signup')">Sign Up</a>
         </nav>
     </header>
 
@@ -86,8 +86,8 @@
                 <div class="feature-box">
                     <div class="feature-icon">⏱️</div>
                     <h3 style="font-size: 1.4rem; color: var(--text-primary);">Timed Challenges</h3>
-                    <p class="subtitle" style="font-size: 0.95rem;">Experience real exam pressure with our 10-minute
-                        randomized quizzes designed to improve your speed and accuracy.</p>
+                    <p class="subtitle" style="font-size: 0.95rem;">Experience real exam pressure with our 30-minute
+                        randomized quizzes of 20 questions designed to improve your speed and accuracy.</p>
                 </div>
                 <div class="feature-box">
                     <div class="feature-icon">📚</div>

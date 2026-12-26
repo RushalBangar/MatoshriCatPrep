@@ -66,9 +66,8 @@
         <nav id="main-nav">
             <a href='/'>Home</a>
             <a href='/about'>About</a>
-            <a href="#" id="nav-login-btn" onclick="openAuthModal('login')">Login</a>
-            <a href='/dashboard' id="nav-dashboard-btn" style="display: none;">Dashboard</a>
-            <a href="#" id="nav-logout-btn" style="display: none;" onclick="handleLogout()">Logout</a>
+            <a href="#" onclick="event.preventDefault(); openAuthModal('login')">Login</a>
+            <a href="#" class='nav-cta' onclick="event.preventDefault(); openAuthModal('signup')">Sign Up</a>
         </nav>
     </header>
 

@@ -59,31 +59,79 @@ function handleBranchClick(event) {
     }
 }
 
+function getCurrentPageKey() {
+    const path = window.location.pathname.toLowerCase();
+    if (path.includes('dashboard')) return 'dashboard';
+    if (path.includes('admin')) return 'admin';
+    if (path.includes('about')) return 'about';
+    if (path.includes('quiz') || path.includes('fds') || path.includes('/os') || path.includes('iot') || path.includes('math')) return 'quiz';
+    return 'home';
+}
+
+function renderNavbar(session, profile) {
+    const nav = document.getElementById('main-nav');
+    if (!nav) return;
+
+    const page = getCurrentPageKey();
+    const isLoggedIn = Boolean(session);
+    const isFaculty = Boolean(profile && profile.role === 'faculty');
+
+    const cls = (key, extra = '') => {
+        const classes = [];
+        if (page === key) classes.push('active');
+        if (extra) classes.push(extra);
+        return classes.length ? ` class="${classes.join(' ')}"` : '';
+    };
+
+    if (isLoggedIn) {
+        let html = `<a href='/'${cls('home')}>Home</a>`;
+        html += `<a href='/dashboard'${cls('dashboard')}>Dashboard</a>`;
+        if (isFaculty) {
+            html += `<a href='/admin'${cls('admin')}>Admin</a>`;
+        }
+        html += `<a href='/about'${cls('about')}>About</a>`;
+        html += `<a href='#' class='nav-logout' onclick="event.preventDefault(); handleLogout()">Logout</a>`;
+        nav.innerHTML = html;
+    } else {
+        let html = `<a href='/'${cls('home')}>Home</a>`;
+        html += `<a href='/about'${cls('about')}>About</a>`;
+        html += `<a href='#' onclick="event.preventDefault(); openAuthModal('login')">Login</a>`;
+        html += `<a href='#' class='nav-cta' onclick="event.preventDefault(); openAuthModal('signup')">Sign Up</a>`;
+        nav.innerHTML = html;
+    }
+}
+
 async function handleSessionState(session) {
-    const loginBtn = document.getElementById('nav-login-btn');
     const heroLoginBtn = document.getElementById('hero-login-btn');
-    const dashboardBtn = document.getElementById('nav-dashboard-btn');
-    const logoutBtn = document.getElementById('nav-logout-btn');
+    const heroPracticeBtn = document.getElementById('hero-practice-btn');
 
     if (session) {
         currentUser = session.user;
-        // User is logged in
-        if(loginBtn) loginBtn.style.display = 'none';
-        if(heroLoginBtn) heroLoginBtn.style.display = 'none';
-        if(dashboardBtn) dashboardBtn.style.display = 'inline-block';
-        if(logoutBtn) logoutBtn.style.display = 'inline-block';
-        
-        // Fetch profile to see if branch/sem is set
-        const { data: profile } = await supabase.from('profiles').select('*').eq('id', currentUser.id).single();
-        currentProfile = profile;
+        if (heroLoginBtn) heroLoginBtn.style.display = 'none';
+        if (heroPracticeBtn) {
+            heroPracticeBtn.textContent = 'Go to Dashboard';
+            heroPracticeBtn.setAttribute('href', '/dashboard');
+        }
+
+        // Render logged-in nav immediately, then refresh once profile role is loaded
+        renderNavbar(session, currentProfile);
+
+        const { data: profile } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', currentUser.id)
+            .single();
+        currentProfile = profile || null;
+        renderNavbar(session, currentProfile);
     } else {
         currentUser = null;
         currentProfile = null;
-        // User is logged out
-        if(loginBtn) loginBtn.style.display = 'inline-block';
-        if(heroLoginBtn) heroLoginBtn.style.display = 'inline-block';
-        if(dashboardBtn) dashboardBtn.style.display = 'none';
-        if(logoutBtn) logoutBtn.style.display = 'none';
+        if (heroLoginBtn) heroLoginBtn.style.display = 'inline-flex';
+        if (heroPracticeBtn) {
+            heroPracticeBtn.textContent = 'Start Practicing';
+            heroPracticeBtn.setAttribute('href', '#subjects');
+        }
+        renderNavbar(null, null);
     }
 }
 
