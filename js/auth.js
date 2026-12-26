@@ -16,6 +16,7 @@ let currentUser = null;
 let currentProfile = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
+    ensureMobileMenu();
     // Check active session on load
     const { data: { session } } = await supabase.auth.getSession();
     handleSessionState(session);
@@ -68,7 +69,71 @@ function getCurrentPageKey() {
     return 'home';
 }
 
+function ensureMobileMenu() {
+    const header = document.querySelector('.site-header');
+    const nav = document.getElementById('main-nav');
+    if (!header || !nav) return;
+
+    // Show a clean, compact brand title on mobile & desktop without ugly 2-line wrap
+    const brandEl = header.querySelector('.logo-area b');
+    if (brandEl && !brandEl.dataset.normalized) {
+        brandEl.dataset.normalized = '1';
+        if (window.location.pathname.toLowerCase().includes('admin')) {
+            brandEl.textContent = 'Faculty Portal';
+        } else {
+            brandEl.textContent = 'MatoshriCATPrep';
+        }
+    }
+
+    if (!header.querySelector('.nav-toggle')) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'nav-toggle';
+        btn.setAttribute('aria-label', 'Toggle navigation menu');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('aria-controls', 'main-nav');
+        btn.innerHTML = '<span></span><span></span><span></span>';
+
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = header.classList.toggle('nav-open');
+            btn.setAttribute('aria-expanded', String(isOpen));
+        });
+
+        header.insertBefore(btn, nav);
+
+        document.addEventListener('click', (e) => {
+            if (!header.contains(e.target) && header.classList.contains('nav-open')) {
+                header.classList.remove('nav-open');
+                btn.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && header.classList.contains('nav-open')) {
+                header.classList.remove('nav-open');
+                btn.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 768 && header.classList.contains('nav-open')) {
+                header.classList.remove('nav-open');
+                btn.setAttribute('aria-expanded', 'false');
+            }
+        });
+    }
+}
+
+function closeMobileMenu() {
+    const header = document.querySelector('.site-header');
+    const btn = header ? header.querySelector('.nav-toggle') : null;
+    if (header) header.classList.remove('nav-open');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
 function renderNavbar(session, profile) {
+    ensureMobileMenu();
     const nav = document.getElementById('main-nav');
     if (!nav) return;
 
@@ -90,15 +155,19 @@ function renderNavbar(session, profile) {
             html += `<a href='/admin'${cls('admin')}>Admin</a>`;
         }
         html += `<a href='/about'${cls('about')}>About</a>`;
-        html += `<a href='#' class='nav-logout' onclick="event.preventDefault(); handleLogout()">Logout</a>`;
+        html += `<a href='#' class='nav-logout' onclick="event.preventDefault(); closeMobileMenu(); handleLogout()">Logout</a>`;
         nav.innerHTML = html;
     } else {
         let html = `<a href='/'${cls('home')}>Home</a>`;
         html += `<a href='/about'${cls('about')}>About</a>`;
-        html += `<a href='#' onclick="event.preventDefault(); openAuthModal('login')">Login</a>`;
-        html += `<a href='#' class='nav-cta' onclick="event.preventDefault(); openAuthModal('signup')">Sign Up</a>`;
+        html += `<a href='#' onclick="event.preventDefault(); closeMobileMenu(); openAuthModal('login')">Login</a>`;
+        html += `<a href='#' class='nav-cta' onclick="event.preventDefault(); closeMobileMenu(); openAuthModal('signup')">Sign Up</a>`;
         nav.innerHTML = html;
     }
+
+    nav.querySelectorAll('a').forEach(link => {
+        link.addEventListener('click', closeMobileMenu);
+    });
 }
 
 async function handleSessionState(session) {
