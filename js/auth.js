@@ -42,7 +42,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     handleSessionState(session);
 
     if (session && (path.includes('login') || path.includes('signup'))) {
-        window.location.href = '/dashboard';
+        const { data: prof } = await supabase.from('profiles').select('role').eq('id', session.user.id).single();
+        window.location.href = prof && prof.role === 'faculty' ? '/admin' : '/dashboard';
         return;
     }
 
@@ -177,9 +178,10 @@ function renderNavbar(session, profile) {
 
     if (isLoggedIn) {
         let html = `<a href='/'${cls('home')}>Home</a>`;
-        html += `<a href='/dashboard'${cls('dashboard')}>Dashboard</a>`;
         if (isFaculty) {
             html += `<a href='/admin'${cls('admin')}>Admin</a>`;
+        } else {
+            html += `<a href='/dashboard'${cls('dashboard')}>Dashboard</a>`;
         }
         html += `<a href='/about'${cls('about')}>About</a>`;
         html += `<a href='#' class='nav-logout' onclick="event.preventDefault(); closeMobileMenu(); handleLogout()">Logout</a>`;
@@ -211,8 +213,9 @@ async function handleSessionState(session) {
         currentUser = session.user;
         if (heroLoginBtn) heroLoginBtn.style.display = 'none';
         if (heroPracticeBtn) {
-            heroPracticeBtn.textContent = 'Go to Dashboard';
-            heroPracticeBtn.setAttribute('href', '/dashboard');
+            const isFacultyRole = Boolean(currentProfile && currentProfile.role === 'faculty');
+            heroPracticeBtn.textContent = isFacultyRole ? 'Open Admin Portal' : 'Go to Dashboard';
+            heroPracticeBtn.setAttribute('href', isFacultyRole ? '/admin' : '/dashboard');
         }
 
         // Render logged-in nav immediately, then refresh once profile role is loaded
@@ -224,6 +227,11 @@ async function handleSessionState(session) {
             .eq('id', currentUser.id)
             .single();
         currentProfile = profile || null;
+        if (heroPracticeBtn) {
+            const isFacultyRole = Boolean(currentProfile && currentProfile.role === 'faculty');
+            heroPracticeBtn.textContent = isFacultyRole ? 'Open Admin Portal' : 'Go to Dashboard';
+            heroPracticeBtn.setAttribute('href', isFacultyRole ? '/admin' : '/dashboard');
+        }
         renderNavbar(session, currentProfile);
     } else {
         currentUser = null;
@@ -348,7 +356,8 @@ async function handleAuthAction() {
             if (document.getElementById('auth-modal-overlay')) closeAuthModal();
             const p = window.location.pathname.toLowerCase();
             if (p === '/' || p === '/index.html' || p.includes('login') || p.includes('signup')) {
-                window.location.href = '/dashboard';
+                const { data: prof } = await supabase.from('profiles').select('role').eq('id', data.user.id).single();
+                window.location.href = prof && prof.role === 'faculty' ? '/admin' : '/dashboard';
             }
         } else {
             const fullName = document.getElementById('auth-fullname').value.trim();

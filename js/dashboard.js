@@ -70,6 +70,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     loadedProfile = profile;
+    if (profile.role === 'faculty') {
+        window.location.href = '/admin';
+        return;
+    }
     if (profile.full_name) {
         document.getElementById('dash-name').textContent = profile.full_name;
         if (avatarEl) avatarEl.textContent = profile.full_name.trim().charAt(0).toUpperCase();
@@ -407,6 +411,7 @@ async function loadLeaderboard(branch) {
             .from('profiles')
             .select('id, full_name, total_xp')
             .eq('branch', branch)
+            .eq('role', 'student')
             .order('total_xp', { ascending: false })
             .limit(5);
         topStudents = res.data;

@@ -79,7 +79,11 @@ async function loadStudentInsights() {
     container.innerHTML = '<p style="color: rgba(255,255,255,0.5);">Loading insights...</p>';
 
     try {
-        let query = supabase.from('profiles').select('id, full_name, branch, semester, total_xp').order('total_xp', { ascending: false });
+        let query = supabase
+            .from('profiles')
+            .select('id, full_name, branch, semester, total_xp')
+            .eq('role', 'student')
+            .order('total_xp', { ascending: false });
         if (branchFilter !== 'All') {
             query = query.eq('branch', branchFilter);
         }
