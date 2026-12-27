@@ -14,7 +14,8 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
     <link rel="icon" type="image/png" href="assets/logo.png">
     <link rel="stylesheet" href="css/style.css">
 
@@ -28,7 +29,7 @@
 
     <header class="site-header">
         <a class='logo-area' href='/'>
-            <img src="assets/logo.png" height="42" width="42" alt="MatoshriCATPrep Logo">
+            <img src="assets/logo-sm.webp" height="40" width="35" alt="MatoshriCATPrep Logo">
             <b>MatoshriCATPrep</b>
         </a>
         <nav id="main-nav">
@@ -43,7 +44,7 @@
         <section class="auth-page-card animate-up">
             <!-- Brand Emblem -->
             <div class="auth-brand-badge">
-                <img src="assets/logo.png" alt="MatoshriCATPrep" width="48" height="48">
+                <img src="assets/logo-sm.webp" alt="MatoshriCATPrep" width="42" height="48">
             </div>
 
             <!-- iOS Segmented Mode Toggle -->
@@ -92,7 +93,7 @@
         </div>
     </footer>
 
-    <script src="js/auth.js"></script>
+    <script src="js/auth.js" defer></script>
     <script src="js/galaxy.js" defer></script>
 </body>
 

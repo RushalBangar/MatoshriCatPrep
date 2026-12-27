@@ -16,7 +16,8 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
     <link rel="icon" type="image/png" href="assets/logo.png">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/quiz_styles.css">
@@ -60,7 +61,7 @@
 
     <header class="site-header">
         <a class='logo-area' href='/'>
-            <img src="assets/logo.png" height="50" width="50" alt="MatoshriCATPrep Logo">
+            <img src="assets/logo-sm.webp" height="40" width="35" alt="MatoshriCATPrep Logo">
             <b>Matoshri College of Engineering And Research Center</b>
         </a>
         <nav id="main-nav">
@@ -156,7 +157,7 @@
         <div class="footer-content">
             <div class="footer-section">
                 <a class='footer-logo' href='/'>
-                    <img src="assets/logo.png" height="40" width="40" alt="MatoshriCATPrep Logo" loading="lazy">
+                    <img src="assets/logo-sm.webp" height="40" width="35" alt="MatoshriCATPrep Logo" loading="lazy" decoding="async">
                     <span>MatoshriCATPrep</span>
                 </a>
                 <p>Empowering B.Tech students to excel in their Continuous Assessment Tests with high-quality, timed
@@ -164,7 +165,7 @@
             </div>
 
             <div class="footer-section">
-                <h4 class="footer-heading">Quick Links</h4>
+                <h3 class="footer-heading">Quick Links</h3>
                 <ul class="footer-links">
                     <li><a href='/'>Home</a></li>
                     <li><a href='/about'>About Us</a></li>
@@ -173,7 +174,7 @@
             </div>
 
             <div class="footer-section">
-                <h4 class="footer-heading">Connect</h4>
+                <h3 class="footer-heading">Connect</h3>
                 <ul class="footer-links">
                     <li><a href="mailto:rushalbangar19@gmail.com">Contact Us</a></li>
                     <li><a href="https://github.com/RushalBangar" target="_blank">GitHub</a></li>

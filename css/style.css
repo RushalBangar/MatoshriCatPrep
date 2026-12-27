@@ -368,10 +368,9 @@ body[data-page="quiz"] .orb-tertiary {
 }
 
 .site-header .logo-area img {
-    width: 38px;
+    width: auto;
     height: 38px;
-    border-radius: 50%;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    object-fit: contain;
     flex-shrink: 0;
 }
 
@@ -526,8 +525,9 @@ body[data-page="quiz"] .orb-tertiary {
 }
 
 .footer-logo img {
-    border-radius: 50%;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    width: auto;
+    height: 40px;
+    object-fit: contain;
 }
 
 .footer-section p {
@@ -741,6 +741,7 @@ body[data-page="quiz"] .orb-tertiary {
 
 .hero-logo-img {
     width: 100%;
+    height: auto;
     position: relative;
     z-index: 1;
     filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.5));
@@ -1232,8 +1233,8 @@ body[data-page="quiz"] .orb-tertiary {
     }
 
     .site-header .logo-area img {
-        width: 36px;
-        height: 36px;
+        width: auto;
+        height: 34px;
     }
 
     .site-header b {

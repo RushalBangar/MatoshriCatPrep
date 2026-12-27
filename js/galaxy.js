@@ -590,7 +590,22 @@ class CursorTrail {
     }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+function initCosmicEffects() {
     new GalaxyAnimation();
     new CursorTrail();
-});
+}
+
+// Defer canvas startup until browser is idle so first paint & LCP stay ultra-fast
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+        if ('requestIdleCallback' in window) {
+            requestIdleCallback(initCosmicEffects, { timeout: 600 });
+        } else {
+            setTimeout(initCosmicEffects, 0);
+        }
+    });
+} else if ('requestIdleCallback' in window) {
+    requestIdleCallback(initCosmicEffects, { timeout: 600 });
+} else {
+    setTimeout(initCosmicEffects, 0);
+}
