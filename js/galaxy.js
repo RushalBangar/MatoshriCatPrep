@@ -147,8 +147,8 @@ class GalaxyAnimation {
 
     initStars() {
         const isMobile = this.width < 768;
-        const ambientCount = isMobile ? 80 : 160;
-        const warpCount = isMobile ? 40 : 100;
+        const ambientCount = isMobile ? 48 : 105;
+        const warpCount = isMobile ? 24 : 60;
 
         this.stars = [];
         for (let i = 0; i < ambientCount; i++) {
@@ -230,7 +230,7 @@ class GalaxyAnimation {
             const rawPy = s.y + oy * s.depth - this.scrollY * s.depth * 0.14;
             const py = ((rawPy % wrapH) + wrapH) % wrapH - 10;
 
-            if (s.depth > 0.48) {
+            if (!isMobile && s.depth > 0.5) {
                 projected.push({ x: px, y: py });
             }
 
@@ -595,17 +595,19 @@ function initCosmicEffects() {
     new CursorTrail();
 }
 
-// Defer canvas startup until browser is idle so first paint & LCP stay ultra-fast
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
+// Defer canvas startup until after load so first paint & LCP stay instant
+function scheduleCosmicInit() {
+    setTimeout(() => {
         if ('requestIdleCallback' in window) {
-            requestIdleCallback(initCosmicEffects, { timeout: 600 });
+            requestIdleCallback(initCosmicEffects, { timeout: 1200 });
         } else {
-            setTimeout(initCosmicEffects, 0);
+            initCosmicEffects();
         }
-    });
-} else if ('requestIdleCallback' in window) {
-    requestIdleCallback(initCosmicEffects, { timeout: 600 });
+    }, 150);
+}
+
+if (document.readyState === 'complete') {
+    scheduleCosmicInit();
 } else {
-    setTimeout(initCosmicEffects, 0);
+    window.addEventListener('load', scheduleCosmicInit, { once: true });
 }

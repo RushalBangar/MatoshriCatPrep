@@ -25,14 +25,20 @@
     <!-- Supabase JS (deferred to prevent render blocking) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-GRC08H1LGY"></script>
+    <!-- Google tag (gtag.js) loaded after window load to avoid blocking LCP/TBT -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
-
       gtag('config', 'G-GRC08H1LGY');
+      window.addEventListener('load', function () {
+        setTimeout(function () {
+          var s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://www.googletagmanager.com/gtag/js?id=G-GRC08H1LGY';
+          document.head.appendChild(s);
+        }, 1500);
+      });
     </script>
 </head>
 
@@ -58,11 +64,11 @@
     </header>
 
     <main class="page-container">
-        <!-- Hero Section -->
-        <section class="grid-2-col animate-up delay-1">
+        <!-- Hero Section (no opacity:0 delay so LCP paints immediately) -->
+        <section class="grid-2-col">
             <div class="hero-image">
                 <div class="hero-glow"></div>
-                <img src="assets/logo.webp" alt="MatoshriCATPrep" class="hero-logo-img" width="467" height="534" fetchpriority="high" decoding="async">
+                <img src="assets/logo.webp" alt="MatoshriCATPrep" class="hero-logo-img" width="360" height="412" fetchpriority="high" decoding="async">
             </div>
 
             <div class="hero-content">
